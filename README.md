@@ -17,7 +17,7 @@ Assistente inteligente multiplataforma (**Android** e **iOS**) para motoristas d
 
 ## Visão Geral
 
-O **Rota Segura** é um produto desenvolvido pela **Agência KS Design** com o objetivo de dar ao motorista profissional controle total sobre duas variáveis críticas antes de aceitar qualquer viagem: **rentabilidade líquida** e **segurança pessoal**.
+O **Rota Segura** é um produto desenvolvido pela **Kias Tech** com o objetivo de dar ao motorista profissional controle total sobre duas variáveis críticas antes de aceitar qualquer viagem: **rentabilidade líquida** e **segurança pessoal**.
 
 Diferente de calculadoras simples que olham apenas o valor bruto da corrida, o sistema considera a distância de deslocamento até o embarque, o trajeto até o destino, o gasto exato com combustível do veículo e uma lista personalizável de zonas e logradouros a evitar.
 
@@ -56,7 +56,7 @@ Diferente de calculadoras simples que olham apenas o valor bruto da corrida, o s
 
 ### Backend e Sincronização em Nuvem (Hostinger)
 * **Stack Oficial:** API REST e Painel Administrativo desenvolvidos em **Laravel 13.x** (**PHP 8.4**) com banco de dados **MySQL** gerenciado na hospedagem **Hostinger (Premium Web Hosting)**.
-* **Autenticação:** Tokens Bearer leves via **Laravel Sanctum** para comunicação segura (HTTPS) com os aplicativos Android e iOS, e sessões web para o Painel Administrativo da Agência KS Design.
+* **Autenticação:** Tokens Bearer leves via **Laravel Sanctum** para comunicação segura (HTTPS) com os aplicativos Android e iOS, e sessões web para o Painel Administrativo da Kias Tech.
 * **Papel da Nuvem:** Gerenciamento de contas, controle de planos/assinaturas comerciais, backup bidirecional das listas de áreas de risco e configurações do veículo, além de suporte a base colaborativa moderada de alertas regionais.
 
 ---

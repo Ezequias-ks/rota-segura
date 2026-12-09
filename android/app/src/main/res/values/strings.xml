@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rota Segura</string>
+    <string name="service_label">Rota Segura — Assistente de Corridas</string>
+    <string name="service_description">Lê os cartões de chamada exibidos pelos aplicativos de corrida configurados (Uber e 99), calcula o lucro líquido descontando combustível e alerta imediatamente sobre áreas de risco cadastradas localmente. Todo processamento ocorre no dispositivo.</string>
+    <string name="service_summary">Analisa viabilidade financeira e áreas de risco em tempo real</string>
+
+    <string-array name="watched_packages">
+        <item>com.ubercab.driver</item>
+        <item>com.taxis99</item>
+        <item>com.app99.driver</item>
+    </string-array>
+</resources>

@@ -46,7 +46,7 @@ Diferente de calculadoras simples que olham apenas o valor bruto da corrida, o s
 
 ### Android (Nativo — Kotlin)
 * **Leitura de Tela (`AccessibilityService`):** Escopo restrito exclusivamente aos pacotes dos aplicativos de motorista configurados (`com.ubercab.driver`, `com.taxis99`, `com.app99.driver`, etc.).
-* **Motor de Extração (`OfferParser.kt`):** Baseado em expressões regulares (Regex) resilientes a mudanças menores de layout, preparado para padrões brasileiros (`R$`, `km`, `m`, `min`, logradouros) e expansível para outros idiomas.
+* **Motor de Extração (`AnalisadorOferta.kt`, derivado de `OfferParser.kt`):** Baseado em expressões regulares (Regex) resilientes a mudanças menores de layout, preparado para padrões brasileiros (`R$`, `km`, `m`, `min`, logradouros) e expansível para outros idiomas.
 * **Sobreposição Visual (`WindowManager` Overlay):** Card flutuante leve que não bloqueia o toque nos botões nativos do aplicativo de corrida.
 * **Persistência Local (`SQLite`):** Armazenamento local para leitura e validação instantânea sem depender de conexão de internet.
 
@@ -80,6 +80,15 @@ rota-segura/
 │       └── res/             # Configurações de acessibilidade, strings i18n, layouts
 ├── ios/                     # Módulo iOS (Swift, Vision OCR, CoreLocation Geofencing)
 ├── backend/                 # API REST e Painel Admin em Laravel 13.x (PHP 8.4 + MySQL)
-├── docs/                    # Documentação técnica, arquitetura, políticas de privacidade
+├── docs/                    # Documentação técnica, planejamento e log de processo (gemini-process.md)
 ├── LICENSE                  # Licença MIT (mantendo atribuição ao núcleo base GigFlow)
 └── README.md
+```
+
+---
+
+## Status Atual do Projeto
+
+- **Concluído:** Fundação do repositório (`LICENSE` MIT, `.gitignore`), importação da base `GigFlow` para `android/`, núcleo MVP Android Offline-First (`NormalizadorTexto.kt`, `BancoLocal.kt`, `AnalisadorOferta.kt`, `MotorRegras.kt`, `ControladorSobreposicao.kt`, telas de combustível e áreas de risco) e workflow GitHub Actions (`.github/workflows/android-apk.yml`) para geração do APK de debug.
+- **Próximas frentes:** Validação do APK no dispositivo Android, Backend REST em Laravel 13.x (`backend/`) e módulo iOS (`ios/`).
+- **Acompanhamento:** Consulte [docs/gemini-process.md](docs/gemini-process.md) para o histórico detalhado de decisões, diffs propostos e próximos passos.

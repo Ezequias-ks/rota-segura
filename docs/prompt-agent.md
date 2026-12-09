@@ -16,8 +16,8 @@ O sistema deve:
 
 1. **Módulo Android (`android/` — Kotlin nativo):**
    - Manter a abordagem leve em Kotlin puro / Views nativas do GigFlow (sem introduzir dependências desnecessárias).
-   - Restringir o `AccessibilityService` aos pacotes de motorista configurados (Uber `com.ubercab.driver`, 99 `com.taxis99` / `com.app99.driver`, e pacotes do app GO) via `accessibility_service_config.xml`.
-   - Adaptar o `OfferParser.kt` e o motor de regras para padrões brasileiros (`R$`, `km`, `m`, `min`, logradouros/bairros) e cruzar com a tabela local `risk_zones` (usando texto normalizado sem acentos e em minúsculas).
+   - Restringir o `AccessibilityService` aos pacotes de motorista configurados (Uber `com.ubercab.driver`, 99 `com.taxis99` / `com.app99.driver`, e pacotes do app GO `[definir packageName oficial]`) via `accessibility_service_config.xml`.
+   - Adaptar/refatorar o parser (`OfferParser.kt` → `AnalisadorOferta.kt`) e o motor de regras (`RuleEngine.kt` → `MotorRegras.kt`) para padrões brasileiros (`R$`, `km`, `m`, `min`, logradouros/bairros) e cruzar com a tabela local `zonas_risco` (usando texto normalizado sem acentos e em minúsculas via `NormalizadorTexto.kt`).
    - Exibir o card flutuante (`WindowManager` overlay) sem bloquear os toques subjacentes e remover/substituir qualquer checagem de auto-atualização apontando para o repositório original do GigFlow (`api.github.com/repos/w0wzahh/GigFlow`).
    - Manter automação de aceite/recusa estritamente *opt-in* e cancelável (nunca ativa por padrão e sem simular integrações oficiais).
 
@@ -28,21 +28,18 @@ O sistema deve:
    - Utilizar **Laravel (versão atual / Laravel 13.x)** com **PHP 8.4** e **MySQL** compatível com **Hostinger (Premium Web Hosting)** (sem exigir daemons residentes pesados como Redis/Supervisor na operação inicial; usar Cron Job para agendamentos).
    - Autenticação via **Laravel Sanctum** (tokens Bearer para Android/iOS e sessão para o painel administrativo).
    - Modelar tabelas centrais e sincronização bidirecional com o SQLite local:
-     - `users` (`id`, `name`, `email`, `password_hash`, `plan_status` [`FREE`, `PRO_ACTIVE`, `EXPIRED`], `plan_expires_at`, `created_at`)
-     - `user_risk_zones_sync` (`id`, `user_id`, `local_zone_uuid`, `keyword_or_name`, `normalized_text`, `match_type`, `risk_level`, `city_uf`, `is_active`, `updated_at`)
-     - `vehicle_configs_sync` (`id`, `user_id`, `fuel_price_cents`, `consumption_km_per_liter`, `min_net_per_km_cents`, `min_net_per_hour_cents`, `updated_at`)
-     - `community_risk_reports` (`id`, `city_uf`, `neighborhood_or_street`, `normalized_text`, `reports_count`, `verified_status` [`PENDING`, `VERIFIED`, `REJECTED`], `updated_at`)
+     - `usuarios` (`id`, `nome`, `email`, `senha_hash`, `status_plano` [`GRATUITO`, `PRO_ATIVO`, `EXPIRADO`], `plano_expira_em`, `criado_em`, `atualizado_em`)
+     - `zonas_risco_usuario_sinc` (`id`, `usuario_id`, `uuid_zona_local`, `termo_ou_nome`, `texto_normalizado`, `tipo_correspondencia`, `nivel_risco`, `cidade_uf`, `ativo`, `atualizado_em`)
+     - `configuracoes_veiculo_sinc` (`id`, `usuario_id`, `preco_combustivel_centavos`, `consumo_km_por_litro`, `minimo_liquido_por_km_centavos`, `minimo_liquido_por_hora_centavos`, `atualizado_em`)
+     - `relatos_risco_comunidade` (`id`, `cidade_uf`, `bairro_ou_rua`, `texto_normalizado`, `total_relatos`, `status_verificacao` [`PENDENTE`, `VERIFICADO`, `REJEITADO`], `atualizado_em`)
 
 ---
 
 ### 3. Regras de Execução e Entrega
 - Antes de alterar arquivos, inspecione a estrutura real do repositório atual na workspace.
+- **Convenção de idioma no código:** utilizar nomenclatura em **pt-BR** (sem acentos em identificadores) para todas as classes, objetos, funções, tabelas, entidades, enums e variáveis criadas ou refatoradas no projeto Rota Segura.
 - Não cometa segredos, chaves ou tokens no código; armazene dinheiro em centavos inteiros e distâncias em quilômetros no núcleo.
 - Explique cada alteração feita, liste os arquivos criados/modificados e indique como validar/compilar cada parte.
+- Mantenha o log contínuo de progresso, propostas e decisões atualizado em `docs/gemini-process.md`.
 
-Comece mapeando a estrutura atual do repositório na workspace e apresentando um plano de execução por etapas antes de escrever o código.
-```[cite: 5]
-
----
-
-Se você quiser, o próximo passo pode ser focar em uma implementação específica — como o schema SQLite/Room + normalizador de áreas de risco em Kotlin no Android, ou as *migrations* e rotas da API em Laravel 13.x para a Hostinger. Qual dessas frentes você quer atacar primeiro?
+Sempre apresente o plano/diff antes de executar alterações relevantes quando solicitado pelo responsável.

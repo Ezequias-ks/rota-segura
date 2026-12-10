@@ -42,6 +42,13 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 - Restrito `android:packageNames` em `android/app/src/main/res/xml/accessibility_service_config.xml` para `com.ubercab.driver,com.taxis99,com.app99.driver`.
 - Desativado o polling para `api.github.com/repos/w0wzahh/GigFlow/releases/latest` em `android/app/src/main/java/app/gigflow/driver/UpdateChecker.kt`.
 
+### Etapa 3 — MVP Android Offline-First, Multi-idioma e Build APK via CI (Concluída / Em Testes)
+- Implementado núcleo em `pt-BR` (`NormalizadorTexto.kt`, `ModelosRota.kt`, `BancoLocal.kt`, `AnalisadorOferta.kt`, `MotorRegras.kt`, `ControladorSobreposicao.kt`).
+- Integrado cálculo de combustível, prioridade máxima de área de risco, alertas sonoro/vibratório e telas de configuração em `AssistScreen.kt` e `GigFlowAccessibilityService.kt`.
+- Implementado suporte multi-idioma (`IdiomaApp.kt`, `pt-BR` padrão, `es-ES` e `en-US`) com seletor em **Assistente → Preferências → Idioma**.
+- Configurado workflow `.github/workflows/android-apk.yml` usando `sdkmanager` nativo do runner + Gradle `9.1.0` + JDK 17.
+- **Status atual:** APK (`app-debug.apk`) compilado com sucesso no GitHub Actions, baixado e em **testes práticos em dispositivo Android** pelo responsável.
+
 ---
 
 ## 4. Achados Técnicos na Base GigFlow (`android/`)
@@ -91,6 +98,7 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 | Item | Status | Observação |
 | :--- | :--- | :--- |
 | `packageName` oficial do app **GO** | Pendente | Necessário para incluir em `accessibility_service_config.xml`, `strings.xml` e `AndroidManifest.xml` |
-| Validação do build APK no GitHub Actions | Concluído (v1) / Reexecutando (i18n) | Novo push em `main` gera `app-debug.apk` atualizado com `pt-BR`, `es-ES` e `en-US` |
+| Validação do build APK no GitHub Actions | Concluído | Workflow `Build Android MVP (APK)` compilando `app-debug.apk` com sucesso |
+| Testes do MVP em dispositivo Android | Em andamento | APK baixado e em validação funcional pelo responsável |
 | Próxima frente (Etapa 4 Backend vs. Etapa 5 iOS) | Aguardando decisão | Será enviado o diff completo antes de qualquer aplicação |
 | PHP local (`8.2.33` vs. `8.4`) | Atenção | Para rodar Laravel 13 localmente será necessário PHP 8.4 |

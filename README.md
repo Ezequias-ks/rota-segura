@@ -89,6 +89,7 @@ rota-segura/
 
 ## Status Atual do Projeto
 
-- **Concluído:** Fundação do repositório (`LICENSE` MIT, `.gitignore`), importação da base `GigFlow` para `android/`, núcleo MVP Android Offline-First (`NormalizadorTexto.kt`, `BancoLocal.kt`, `AnalisadorOferta.kt`, `MotorRegras.kt`, `ControladorSobreposicao.kt`, telas de combustível e áreas de risco) e workflow GitHub Actions (`.github/workflows/android-apk.yml`) para geração do APK de debug.
-- **Próximas frentes:** Validação do APK no dispositivo Android, Backend REST em Laravel 13.x (`backend/`) e módulo iOS (`ios/`).
+- **Concluído:** Fundação do repositório (`LICENSE` MIT, `.gitignore`), importação da base `GigFlow` para `android/`, núcleo MVP Android Offline-First (`NormalizadorTexto.kt`, `BancoLocal.kt`, `AnalisadorOferta.kt`, `MotorRegras.kt`, `ControladorSobreposicao.kt`), suporte multi-idioma (`pt-BR` padrão, `es-ES`, `en-US`) e workflow GitHub Actions (`.github/workflows/android-apk.yml`) gerando `app-debug.apk` com sucesso.
+- **Em andamento:** Testes do MVP Android em dispositivo real.
+- **Próximas frentes:** Ajustes pós-teste (se necessário), Backend REST em Laravel 13.x (`backend/`) e módulo iOS (`ios/`).
 - **Acompanhamento:** Consulte [docs/gemini-process.md](docs/gemini-process.md) para o histórico detalhado de decisões, diffs propostos e próximos passos.

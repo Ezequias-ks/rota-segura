@@ -16,6 +16,8 @@ import app.gigflow.driver.ui.Ios.haptic
 import app.gigflow.driver.ui.Ios.pressable
 import br.com.kiastech.rotasegura.nucleo.BancoLocal
 import br.com.kiastech.rotasegura.nucleo.ConfiguracaoCombustivelVeiculo
+import br.com.kiastech.rotasegura.nucleo.IdiomaApp
+import br.com.kiastech.rotasegura.nucleo.IdiomaSuportado
 import br.com.kiastech.rotasegura.nucleo.NivelRisco
 import br.com.kiastech.rotasegura.nucleo.TipoCorrespondencia
 import br.com.kiastech.rotasegura.nucleo.ZonaRisco
@@ -27,7 +29,7 @@ class AssistScreen(
     private val settings: SettingsRepository,
     private val db: LocalDb,
 ) {
-    val screen = Screen(ctx, p, "Assistente")
+    val screen = Screen(ctx, p, IdiomaApp.texto("Assistente", "Asistente", "Assistant"))
     private val ctx: Context = ctx
     private val bancoLocal = BancoLocal(ctx)
 
@@ -42,33 +44,41 @@ class AssistScreen(
         c.addView(statusCard())
         c.addView(gap(10f))
         c.addView(setupCard())
-        c.addView(Sections.header(ctx, p, "Veículo e Combustível"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Veículo e Combustível", "Vehículo y Combustible", "Vehicle & Fuel")))
         c.addView(cartaoCombustivelVeiculo())
-        c.addView(Sections.header(ctx, p, "Áreas de Risco (Escudo)"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Áreas de Risco (Escudo)", "Zonas de Riesgo (Escudo)", "Risk Zones (Shield)")))
         c.addView(cartaoZonasRisco())
-        c.addView(Sections.header(ctx, p, "Automation"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Automação", "Automatización", "Automation")))
         c.addView(automationCard())
-        c.addView(Sections.header(ctx, p, "Offer rules"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Regras de oferta", "Reglas de oferta", "Offer rules")))
         c.addView(rulesCard())
-        c.addView(Sections.header(ctx, p, "Per-app rules"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Regras por aplicativo", "Reglas por aplicación", "Per-app rules")))
         c.addView(perAppCard())
         c.addView(TextView(ctx).apply {
-            text = "Apps without an override use the global rules above."
+            text = IdiomaApp.texto(
+                "Aplicativos sem regra personalizada usam as metas globais acima.",
+                "Las aplicaciones sin ajuste propio usan las reglas globales de arriba.",
+                "Apps without an override use the global rules above.",
+            )
             textSize = Ios.T_FOOTNOTE; setTextColor(p.label3)
             setPadding(dp(ctx, 20f), dp(ctx, 6f), dp(ctx, 16f), 0)
         })
-        c.addView(Sections.header(ctx, p, "Preferences"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Preferências", "Preferencias", "Preferences")))
         c.addView(preferencesCard())
-        c.addView(Sections.header(ctx, p, "Diagnostics"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Diagnóstico", "Diagnóstico", "Diagnostics")))
         c.addView(diagnosticsCard())
         c.addView(TextView(ctx).apply {
-            text = "What the assistant last saw in each app. If an offer wasn't scored, tap the app to see the texts it read — that tells us what to fix."
+            text = IdiomaApp.texto(
+                "Última leitura realizada em cada app. Se uma oferta não foi avaliada, toque no app para inspecionar os textos lidos.",
+                "Última lectura en cada app. Si una oferta no se evaluó, toca la app para ver los textos leídos.",
+                "What the assistant last saw in each app. If an offer wasn't scored, tap the app to see the texts it read.",
+            )
             textSize = Ios.T_FOOTNOTE; setTextColor(p.label3)
             setPadding(dp(ctx, 20f), dp(ctx, 6f), dp(ctx, 16f), 0)
         })
-        c.addView(Sections.header(ctx, p, "About"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Sobre", "Acerca de", "About")))
         c.addView(aboutCard())
-        c.addView(Sections.header(ctx, p, "Credits"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Créditos", "Créditos", "Credits")))
         c.addView(creditsCard())
         screen.animateIn()
     }
@@ -89,25 +99,30 @@ class AssistScreen(
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 addView(TextView(ctx).apply {
-                    text = if (on) "Assistant is on" else "Assistant is off"
+                    text = if (on) {
+                        IdiomaApp.texto("Assistente ativo", "Asistente activo", "Assistant is on")
+                    } else {
+                        IdiomaApp.texto("Assistente desligado", "Asistente desactivado", "Assistant is off")
+                    }
                     textSize = Ios.T_HEADLINE
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(p.label)
                 })
                 addView(TextView(ctx).apply {
-                    text = if (on) "Scoring offers in your driver apps"
-                    else "Enable it to score and auto-act on offers"
+                    text = if (on) {
+                        IdiomaApp.texto("Analisando ofertas nos apps de corrida", "Analizando ofertas en tus apps de viaje", "Scoring offers in your driver apps")
+                    } else {
+                        IdiomaApp.texto("Ative para avaliar corridas e áreas de risco", "Actívalo para evaluar ofertas y zonas de riesgo", "Enable it to score and auto-act on offers")
+                    }
                     textSize = Ios.T_FOOTNOTE
                     setTextColor(p.label2)
                 })
             })
         })
-        // Full-width button below the text — an inline button crowded the
-        // subtitle and clipped mid-word on narrower screens.
         if (!on) {
             card.addView(LinearLayout(ctx).apply {
                 setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), dp(ctx, 14f))
-                val btn = iosButton(ctx, p, "Enable now — takes 10 seconds")
+                val btn = iosButton(ctx, p, IdiomaApp.texto("Ativar agora — leva 10 segundos", "Activar ahora — toma 10 segundos", "Enable now — takes 10 seconds"))
                 addView(btn, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                 btn.setOnClickListener {
@@ -141,27 +156,37 @@ class AssistScreen(
                 chevron = !done && action != null,
             ) { action?.invoke() })
         }
-        step("Enable the accessibility service",
-            "Required — without it the assistant can't see offers at all",
-            "slider", serviceOn) {
+        step(
+            IdiomaApp.texto("Ativar serviço de acessibilidade", "Activar servicio de accesibilidad", "Enable the accessibility service"),
+            IdiomaApp.texto("Obrigatório — sem ele o assistente não lê os cartões", "Obligatorio — sin él el asistente no puede ver las ofertas", "Required — without it the assistant can't see offers at all"),
+            "slider", serviceOn,
+        ) {
             ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        step("Allow location access",
-            "Needed for automatic shift mileage",
-            "mappin", locOn) {
+        step(
+            IdiomaApp.texto("Permitir acesso à localização", "Permitir acceso a ubicación", "Allow location access"),
+            IdiomaApp.texto("Necessário para medir km automáticos no turno", "Necesario para registrar distancia automática del turno", "Needed for automatic shift mileage"),
+            "mappin", locOn,
+        ) {
             (ctx as? android.app.Activity)?.requestPermissions(
                 arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
                     android.Manifest.permission.ACCESS_COARSE_LOCATION),
                 MainActivity.REQ_LOCATION,
             )
         }
-        step("Allow notifications",
-            "Shows the shift-tracking notification while a shift runs",
-            "bell", notifOn) {
+        step(
+            IdiomaApp.texto("Permitir notificações", "Permitir notificaciones", "Allow notifications"),
+            IdiomaApp.texto("Exibe a notificação de turno enquanto você trabalha", "Muestra la notificación de seguimiento durante el turno", "Shows the shift-tracking notification while a shift runs"),
+            "bell", notifOn,
+        ) {
             (ctx as? android.app.Activity)?.requestPermissions(
                 arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
         }
-        c_footer(card, "Finish these three, then turn on the automation switches below.")
+        c_footer(card, IdiomaApp.texto(
+            "Conclua estas etapas para liberar a leitura em tempo real.",
+            "Completa estos tres pasos para habilitar la lectura en tiempo real.",
+            "Finish these three, then turn on the automation switches below.",
+        ))
         return card
     }
 
@@ -174,10 +199,10 @@ class AssistScreen(
             first = false
             val snap = Diagnostics.get(ctx, pkg)
             val (label, tint) = when {
-                snap == null -> "Not seen yet" to p.label3
-                snap.outcome == "offer" -> "Offer scored · ${ago(snap.at)}" to p.green
-                snap.outcome == "miss" -> "Screen missed · ${ago(snap.at)}" to p.orange
-                else -> "Screen seen · ${ago(snap.at)}" to p.label2
+                snap == null -> IdiomaApp.texto("Ainda não detectado", "Aún no detectado", "Not seen yet") to p.label3
+                snap.outcome == "offer" -> "${IdiomaApp.texto("Oferta analisada", "Oferta evaluada", "Offer scored")} · ${ago(snap.at)}" to p.green
+                snap.outcome == "miss" -> "${IdiomaApp.texto("Leitura incompleta", "Lectura incompleta", "Screen missed")} · ${ago(snap.at)}" to p.orange
+                else -> "${IdiomaApp.texto("Tela visualizada", "Pantalla vista", "Screen seen")} · ${ago(snap.at)}" to p.label2
             }
             card.addView(Sections.row(ctx, p,
                 title = name,
@@ -192,10 +217,10 @@ class AssistScreen(
     private fun ago(at: Long): String {
         val s = (System.currentTimeMillis() - at) / 1000
         return when {
-            s < 60 -> "just now"
-            s < 3600 -> "${s / 60}m ago"
-            s < 86400 -> "${s / 3600}h ago"
-            else -> "${s / 86400}d ago"
+            s < 60 -> IdiomaApp.texto("agora mesmo", "ahora mismo", "just now")
+            s < 3600 -> "${s / 60}m"
+            s < 86400 -> "${s / 3600}h"
+            else -> "${s / 86400}d"
         }
     }
 
@@ -213,8 +238,12 @@ class AssistScreen(
         })
         col.addView(TextView(ctx).apply {
             text = if (snap.outcome == "miss")
-                "This screen had a price on it but wasn't read as an offer — the app's layout probably changed. Tap 'Share this report' and send it over."
-            else "Everything the assistant read on the last screen."
+                IdiomaApp.texto(
+                    "Esta tela tinha um valor, mas não foi reconhecida como oferta completa. Compartilhe este relatório para ajustarmos o parser.",
+                    "Esta pantalla tenía un precio, pero no se reconoció como oferta completa. Comparte este informe para ajustar el lector.",
+                    "This screen had a price on it but wasn't read as an offer — tap 'Share this report' and send it over.",
+                )
+            else IdiomaApp.texto("Textos lidos na última tela.", "Textos leídos en la última pantalla.", "Everything the assistant read on the last screen.")
             textSize = Ios.T_FOOTNOTE; setTextColor(p.label2)
             setPadding(0, 0, 0, dp(ctx, 10f))
         })
@@ -225,10 +254,8 @@ class AssistScreen(
                 setPadding(0, dp(ctx, 2f), 0, dp(ctx, 2f))
             })
         }
-        // Share the raw node dump — [tap]/view-id markers included — so a
-        // parse miss can be reported as text, not just a screenshot.
         col.addView(TextView(ctx).apply {
-            text = "Share this report"
+            text = IdiomaApp.texto("Compartilhar relatório", "Compartir informe", "Share this report")
             textSize = Ios.T_BODY; setTypeface(typeface, Typeface.BOLD)
             setTextColor(p.tint); gravity = android.view.Gravity.CENTER
             setPadding(0, dp(ctx, 14f), 0, dp(ctx, 6f))
@@ -245,7 +272,7 @@ class AssistScreen(
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
-                ctx.startActivity(Intent.createChooser(send, "Share diagnostics"))
+                ctx.startActivity(Intent.createChooser(send, IdiomaApp.texto("Compartilhar diagnóstico", "Compartir diagnóstico", "Share diagnostics")))
             }
         })
         sheet.add(col).show()
@@ -253,28 +280,39 @@ class AssistScreen(
 
     private fun automationCard(): View {
         val card = Sections.card(ctx, p)
-        val (r1, _) = Sections.switchRow(ctx, p, "Monitoring",
-            "Score offers as they appear", settings.enabled) {
+        val (r1, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Monitoramento", "Monitoreo", "Monitoring"),
+            IdiomaApp.texto("Avaliar ofertas assim que aparecerem na tela", "Evaluar ofertas en cuanto aparezcan en pantalla", "Score offers as they appear"),
+            settings.enabled,
+        ) {
             settings.enabled = it
-            // Our own UI events never reach the service's event filter, so
-            // tear the overlay down explicitly instead of waiting for the
-            // next driver-app frame.
             if (!it) GigFlowAccessibilityService.instance?.stopWatching()
         }
-        val (r2, _) = Sections.switchRow(ctx, p, "Auto-accept good offers",
-            "Only when every rule passes", settings.autoAccept) { settings.autoAccept = it }
-        val (r3, _) = Sections.switchRow(ctx, p, "Auto-decline bad offers",
-            "Only when most rules fail", settings.autoDecline) { settings.autoDecline = it }
-        val (r4, _) = Sections.switchRow(ctx, p, "Voice alerts",
-            "Speak verdicts aloud as offers appear", settings.voiceAlerts) { settings.voiceAlerts = it }
-        val (r5, _) = Sections.switchRow(ctx, p, "Auto-track mileage",
-            "Start a GPS shift when a driver app opens", settings.autoTrackShift) {
-            settings.autoTrackShift = it
-        }
-        val (r6, _) = Sections.switchRow(ctx, p, "Auto-log earnings",
-            "Record payouts from post-trip summary screens", settings.autoLogEarnings) {
-            settings.autoLogEarnings = it
-        }
+        val (r2, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Aceite automático (corridas boas)", "Aceptar auto (viajes rentables)", "Auto-accept good offers"),
+            IdiomaApp.texto("Somente quando todas as metas e segurança passarem", "Solo cuando todas las metas y seguridad se cumplan", "Only when every rule passes"),
+            settings.autoAccept,
+        ) { settings.autoAccept = it }
+        val (r3, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Recusa automática (corridas ruins)", "Rechazar auto (viajes malos)", "Auto-decline bad offers"),
+            IdiomaApp.texto("Quando falhar nas metas ou houver área de risco", "Cuando no cumpla metas o exista zona de riesgo", "Only when most rules fail"),
+            settings.autoDecline,
+        ) { settings.autoDecline = it }
+        val (r4, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Alertas por voz", "Alertas por voz", "Voice alerts"),
+            IdiomaApp.texto("Fala o veredito e alertas de risco em voz alta", "Lee el veredicto y alertas de riesgo en voz alta", "Speak verdicts aloud as offers appear"),
+            settings.voiceAlerts,
+        ) { settings.voiceAlerts = it }
+        val (r5, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Registrar km do turno automaticamente", "Registrar km del turno automáticamente", "Auto-track mileage"),
+            IdiomaApp.texto("Inicia rastreamento GPS ao abrir um app de corrida", "Inicia seguimiento GPS al abrir una app de viaje", "Start a GPS shift when a driver app opens"),
+            settings.autoTrackShift,
+        ) { settings.autoTrackShift = it }
+        val (r6, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Registrar ganhos automaticamente", "Registrar ganancias automáticamente", "Auto-log earnings"),
+            IdiomaApp.texto("Captura valores do resumo após a viagem", "Captura los montos del resumen al finalizar el viaje", "Record payouts from post-trip summary screens"),
+            settings.autoLogEarnings,
+        ) { settings.autoLogEarnings = it }
         card.addView(r1); card.addView(Sections.separator(ctx, p))
         card.addView(r2); card.addView(Sections.separator(ctx, p))
         card.addView(r3); card.addView(Sections.separator(ctx, p))
@@ -282,11 +320,10 @@ class AssistScreen(
         card.addView(r5); card.addView(Sections.separator(ctx, p))
         card.addView(r6)
 
-        // Auto-accept countdown — Mystro's 5-second window, cancellable.
         card.addView(Sections.separator(ctx, p))
         card.addView(Sections.row(ctx, p,
-            title = "Auto-accept countdown",
-            subtitle = "Tap the countdown on the overlay to cancel",
+            title = IdiomaApp.texto("Contagem para aceite automático", "Cuenta regresiva de aceptación", "Auto-accept countdown"),
+            subtitle = IdiomaApp.texto("Toque na contagem do card para cancelar", "Toca la cuenta regresiva en la tarjeta para cancelar", "Tap the countdown on the overlay to cancel"),
             iconGlyph = "bolt", iconTint = p.orange,
         ))
         card.addView(LinearLayout(ctx).apply {
@@ -299,40 +336,43 @@ class AssistScreen(
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
-        val (rRes, _) = Sections.switchRow(ctx, p, "Include reserved offers",
-            "Scheduled work can auto-accept too", settings.autoAcceptReservations) {
-            settings.autoAcceptReservations = it
-        }
+        val (rRes, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Incluir ofertas agendadas", "Incluir viajes programados", "Include reserved offers"),
+            IdiomaApp.texto("Permite aceite automático em corridas agendadas", "Permite aceptación auto en viajes programados", "Scheduled work can auto-accept too"),
+            settings.autoAcceptReservations,
+        ) { settings.autoAcceptReservations = it }
         card.addView(rRes)
-        // Dry-run the whole pipeline: score → overlay → voice. No logging,
-        // no taps — safe to use while parked.
         card.addView(Sections.separator(ctx, p))
         card.addView(Sections.row(ctx, p,
-            title = "Testar oferta (R$ 26,50)",
+            title = IdiomaApp.texto("Testar oferta (R$ 26,50)", "Probar oferta (R$ 26,50)", "Test offer (R$ 26.50)"),
             subtitle = if (OverlayController.isServiceEnabled(ctx))
-                "Simula leitura com cálculo real de combustível"
-            else "Ative o serviço de acessibilidade primeiro",
+                IdiomaApp.texto("Simula leitura com cálculo real de combustível", "Simula lectura con cálculo real de combustible", "Simulates reading with real fuel calculation")
+            else IdiomaApp.texto("Ative o serviço de acessibilidade primeiro", "Activa primero el servicio de accesibilidad", "Enable the accessibility service first"),
             iconGlyph = "bolt", iconTint = p.tint,
             chevron = OverlayController.isServiceEnabled(ctx),
         ) {
             val svc = GigFlowAccessibilityService.instance
             if (svc != null) svc.testOffer(simularRisco = false)
-            else Toast.makeText(ctx, "Ative o serviço de acessibilidade primeiro", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(ctx, IdiomaApp.texto("Ative o serviço de acessibilidade primeiro", "Activa primero el servicio de accesibilidad", "Enable the accessibility service first"), Toast.LENGTH_SHORT).show()
         })
         card.addView(Sections.separator(ctx, p))
         card.addView(Sections.row(ctx, p,
-            title = "Testar alerta de área de risco",
+            title = IdiomaApp.texto("Testar alerta de área de risco", "Probar alerta de zona de riesgo", "Test risk zone alert"),
             subtitle = if (OverlayController.isServiceEnabled(ctx))
-                "Dispara alerta vermelho crítico + som e vibração"
-            else "Ative o serviço de acessibilidade primeiro",
+                IdiomaApp.texto("Dispara alerta vermelho crítico + som e vibração", "Dispara alerta roja crítica + sonido y vibración", "Triggers critical red alert + sound and vibration")
+            else IdiomaApp.texto("Ative o serviço de acessibilidade primeiro", "Activa primero el servicio de accesibilidad", "Enable the accessibility service first"),
             iconGlyph = "bolt", iconTint = p.red,
             chevron = OverlayController.isServiceEnabled(ctx),
         ) {
             val svc = GigFlowAccessibilityService.instance
             if (svc != null) svc.testOffer(simularRisco = true)
-            else Toast.makeText(ctx, "Ative o serviço de acessibilidade primeiro", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(ctx, IdiomaApp.texto("Ative o serviço de acessibilidade primeiro", "Activa primero el servicio de accesibilidad", "Enable the accessibility service first"), Toast.LENGTH_SHORT).show()
         })
-        c_footer(card, "Automação é estritamente opt-in e nunca aceita corridas com área de risco crítica.")
+        c_footer(card, IdiomaApp.texto(
+            "Automação é estritamente opt-in e nunca aceita corridas com área de risco crítica.",
+            "La automatización es estrictamente opcional y nunca acepta viajes con zona de riesgo crítica.",
+            "Automation is strictly opt-in and never accepts rides in critical risk zones.",
+        ))
         return card
     }
 
@@ -340,24 +380,25 @@ class AssistScreen(
         val card = Sections.card(ctx, p)
         val config = bancoLocal.obterConfiguracaoVeiculo()
 
+        val cur = settings.currencySymbol
         val (linhaPreco, campoPreco) = Sections.formField(
             ctx, p,
-            "Combustível (R$/L)",
+            IdiomaApp.texto("Combustível ($cur/L)", "Combustible ($cur/L)", "Fuel ($cur/L)"),
             "%.2f".format(config.precoCombustivelCentavos / 100.0).replace(".", ","),
         )
         val (linhaConsumo, campoConsumo) = Sections.formField(
             ctx, p,
-            "Consumo médio (km/L)",
+            IdiomaApp.texto("Consumo médio (km/L)", "Consumo medio (km/L)", "Fuel economy (km/L)"),
             "%.1f".format(config.consumoKmPorLitro).replace(".", ","),
         )
         val (linhaMinKm, campoMinKm) = Sections.formField(
             ctx, p,
-            "Meta líquida (R$/km)",
+            IdiomaApp.texto("Meta líquida ($cur/km)", "Meta neta ($cur/km)", "Net target ($cur/km)"),
             "%.2f".format(config.minimoLiquidoPorKmCentavos / 100.0).replace(".", ","),
         )
         val (linhaMinHora, campoMinHora) = Sections.formField(
             ctx, p,
-            "Meta líquida (R$/hora)",
+            IdiomaApp.texto("Meta líquida ($cur/hora)", "Meta neta ($cur/hora)", "Net target ($cur/hr)"),
             "%.2f".format(config.minimoLiquidoPorHoraCentavos / 100.0).replace(".", ","),
         )
 
@@ -368,17 +409,17 @@ class AssistScreen(
 
         card.addView(LinearLayout(ctx).apply {
             setPadding(dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 12f))
-            val botaoSalvar = iosButton(ctx, p, "Salvar parâmetros do veículo")
+            val botaoSalvar = iosButton(ctx, p, IdiomaApp.texto("Salvar parâmetros do veículo", "Guardar parámetros del vehículo", "Save vehicle parameters"))
             addView(botaoSalvar, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             botaoSalvar.setOnClickListener {
                 fun lerDecimal(campo: android.widget.EditText): Double? =
                     campo.text.toString().trim().replace(",", ".").toDoubleOrNull()
 
-                val preco = lerDecimal(campoPreco) ?: return@setOnClickListener bad("Preço do combustível")
-                val consumo = lerDecimal(campoConsumo)?.takeIf { it >= 1.0 } ?: return@setOnClickListener bad("Consumo km/L")
-                val minKm = lerDecimal(campoMinKm) ?: return@setOnClickListener bad("Meta R$/km")
-                val minHora = lerDecimal(campoMinHora) ?: return@setOnClickListener bad("Meta R$/h")
+                val preco = lerDecimal(campoPreco) ?: return@setOnClickListener bad(IdiomaApp.texto("Preço do combustível", "Precio del combustible", "Fuel price"))
+                val consumo = lerDecimal(campoConsumo)?.takeIf { it >= 1.0 } ?: return@setOnClickListener bad(IdiomaApp.texto("Consumo km/L", "Consumo km/L", "Fuel economy"))
+                val minKm = lerDecimal(campoMinKm) ?: return@setOnClickListener bad(IdiomaApp.texto("Meta /km", "Meta /km", "Target /km"))
+                val minHora = lerDecimal(campoMinHora) ?: return@setOnClickListener bad(IdiomaApp.texto("Meta /h", "Meta /h", "Target /hr"))
 
                 val precoCentavos = (preco * 100.0).toInt()
                 val minKmCentavos = (minKm * 100.0).toInt()
@@ -395,10 +436,14 @@ class AssistScreen(
                 )
                 settings.minPerMileCents = (minKmCentavos * 1.609344).toInt()
                 settings.minPerHourCents = minHoraCentavos
-                Toast.makeText(ctx, "Parâmetros salvos no SQLite local", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, IdiomaApp.texto("Parâmetros salvos no SQLite local", "Parámetros guardados en SQLite local", "Parameters saved to local SQLite"), Toast.LENGTH_SHORT).show()
             }
         })
-        c_footer(card, "O custo de combustível (embarque + trajeto) é descontado antes do semáforo.")
+        c_footer(card, IdiomaApp.texto(
+            "O custo de combustível (embarque + trajeto) é descontado antes do semáforo.",
+            "El costo de combustible (recogida + viaje) se descuenta antes del semáforo.",
+            "Fuel cost (pickup + trip) is deducted before scoring.",
+        ))
         return card
     }
 
@@ -408,8 +453,8 @@ class AssistScreen(
 
         card.addView(Sections.row(
             ctx, p,
-            title = "Adicionar área, rua ou bairro",
-            subtitle = "Prioridade máxima sobre o valor da corrida",
+            title = IdiomaApp.texto("Adicionar área, rua ou bairro", "Añadir zona, calle o barrio", "Add zone, street or neighborhood"),
+            subtitle = IdiomaApp.texto("Prioridade máxima sobre o valor da corrida", "Prioridad máxima sobre el valor del viaje", "Highest priority over ride payout"),
             iconGlyph = "plus.circle", iconTint = p.red,
             chevron = true,
         ) { abrirModalNovaZonaRisco() })
@@ -422,7 +467,7 @@ class AssistScreen(
                 append(" · ")
                 append(zona.tipoCorrespondencia.rotulo())
                 if (zona.cidadeUf.isNotBlank()) append(" · ${zona.cidadeUf}")
-                if (!zona.ativo) append(" · Desativada")
+                if (!zona.ativo) append(" · ${IdiomaApp.texto("Desativada", "Desactivada", "Disabled")}")
             }
             card.addView(Sections.row(
                 ctx, p,
@@ -436,8 +481,15 @@ class AssistScreen(
 
         c_footer(
             card,
-            if (zonas.isEmpty()) "Nenhuma área cadastrada. Toque acima para adicionar ruas ou bairros a evitar."
-            else "${zonas.count { it.ativo }} ativa(s) de ${zonas.size} cadastrada(s). Comparação sem acentos em < 10 ms.",
+            if (zonas.isEmpty()) IdiomaApp.texto(
+                "Nenhuma área cadastrada. Toque acima para adicionar ruas ou bairros a evitar.",
+                "Sin zonas registradas. Toca arriba para añadir calles o barrios a evitar.",
+                "No zones saved. Tap above to add streets or neighborhoods to avoid.",
+            ) else IdiomaApp.texto(
+                "${zonas.count { it.ativo }} ativa(s) de ${zonas.size} cadastrada(s). Comparação sem acentos em < 10 ms.",
+                "${zonas.count { it.ativo }} activa(s) de ${zonas.size} registrada(s). Comparación sin acentos en < 10 ms.",
+                "${zonas.count { it.ativo }} active out of ${zonas.size} saved. Accent-insensitive match in < 10 ms.",
+            ),
         )
         return card
     }
@@ -451,7 +503,7 @@ class AssistScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ctx, 20f), dp(ctx, 4f), dp(ctx, 20f), dp(ctx, 12f))
             addView(TextView(ctx).apply {
-                text = "Nova Área de Risco"
+                text = IdiomaApp.texto("Nova Área de Risco", "Nueva Zona de Riesgo", "New Risk Zone")
                 textSize = Ios.T_HEADLINE
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(p.label)
@@ -459,10 +511,10 @@ class AssistScreen(
             })
         }
 
-        val campoTermo = Sections.field(ctx, p, "Rua, bairro ou palavra-chave", "", numeric = false).apply {
+        val campoTermo = Sections.field(ctx, p, IdiomaApp.texto("Rua, bairro ou palavra-chave", "Calle, barrio o palabra clave", "Street, neighborhood or keyword"), "", numeric = false).apply {
             background = Ios.rounded(Ios.R_BUTTON, p.fill, ctx)
         }
-        val campoCidade = Sections.field(ctx, p, "Cidade/UF (opcional, ex.: Salvador/BA)", "", numeric = false).apply {
+        val campoCidade = Sections.field(ctx, p, IdiomaApp.texto("Cidade/UF (opcional, ex.: Salvador/BA)", "Ciudad (opcional)", "City/State (optional)"), "", numeric = false).apply {
             background = Ios.rounded(Ios.R_BUTTON, p.fill, ctx)
         }
 
@@ -472,12 +524,16 @@ class AssistScreen(
         col.addView(gap(10f))
 
         col.addView(TextView(ctx).apply {
-            text = "Tipo de correspondência"
+            text = IdiomaApp.texto("Tipo de correspondência", "Tipo de coincidencia", "Match type")
             textSize = Ios.T_FOOTNOTE
             setTextColor(p.label2)
             setPadding(0, 0, 0, dp(ctx, 4f))
         })
-        col.addView(IosSegmented(ctx, p, listOf("Palavra-chave", "Bairro", "Rua exata"), initial = 0).apply {
+        col.addView(IosSegmented(ctx, p, listOf(
+            TipoCorrespondencia.PALAVRA_CHAVE.rotulo(),
+            TipoCorrespondencia.BAIRRO.rotulo(),
+            TipoCorrespondencia.RUA_EXATA.rotulo(),
+        ), initial = 0).apply {
             onSelected = { idx ->
                 tipoSelecionado = when (idx) {
                     1 -> TipoCorrespondencia.BAIRRO
@@ -489,19 +545,22 @@ class AssistScreen(
         col.addView(gap(10f))
 
         col.addView(TextView(ctx).apply {
-            text = "Nível de alerta"
+            text = IdiomaApp.texto("Nível de alerta", "Nivel de alerta", "Alert level")
             textSize = Ios.T_FOOTNOTE
             setTextColor(p.label2)
             setPadding(0, 0, 0, dp(ctx, 4f))
         })
-        col.addView(IosSegmented(ctx, p, listOf("Crítico (Vermelho)", "Atenção (Amarelo)"), initial = 0).apply {
+        col.addView(IosSegmented(ctx, p, listOf(
+            IdiomaApp.texto("Crítico (Vermelho)", "Crítico (Rojo)", "Critical (Red)"),
+            IdiomaApp.texto("Atenção (Amarelo)", "Atención (Amarillo)", "Caution (Yellow)"),
+        ), initial = 0).apply {
             onSelected = { idx ->
                 nivelSelecionado = if (idx == 1) NivelRisco.ATENCAO else NivelRisco.EVITAR_CRITICO
             }
         })
 
         sheet.add(col)
-        val botaoSalvar = iosButton(ctx, p, "Salvar área de risco", p.red)
+        val botaoSalvar = iosButton(ctx, p, IdiomaApp.texto("Salvar área de risco", "Guardar zona de riesgo", "Save risk zone"), p.red)
         sheet.add(LinearLayout(ctx).apply {
             setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), 0)
             addView(botaoSalvar)
@@ -509,7 +568,7 @@ class AssistScreen(
         botaoSalvar.setOnClickListener {
             val termo = campoTermo.text.toString().trim()
             if (termo.length < 3) {
-                Toast.makeText(ctx, "Informe pelo menos 3 caracteres", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, IdiomaApp.texto("Informe pelo menos 3 caracteres", "Ingresa al menos 3 caracteres", "Enter at least 3 characters"), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             bancoLocal.inserirZonaRisco(
@@ -518,7 +577,7 @@ class AssistScreen(
                 nivelRisco = nivelSelecionado,
                 cidadeUf = campoCidade.text.toString().trim(),
             )
-            Toast.makeText(ctx, "Área de risco salva", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, IdiomaApp.texto("Área de risco salva", "Zona de riesgo guardada", "Risk zone saved"), Toast.LENGTH_SHORT).show()
             sheet.dismiss()
             refresh()
         }
@@ -537,7 +596,8 @@ class AssistScreen(
                 setTextColor(p.label)
             })
             addView(TextView(ctx).apply {
-                text = "Normalizado: \"${zona.textoNormalizado}\" · ${zona.nivelRisco.rotulo()}"
+                val rotNorm = IdiomaApp.texto("Normalizado", "Normalizado", "Normalized")
+                text = "$rotNorm: \"${zona.textoNormalizado}\" · ${zona.nivelRisco.rotulo()}"
                 textSize = Ios.T_FOOTNOTE
                 setTextColor(p.label2)
                 setPadding(0, dp(ctx, 4f), 0, dp(ctx, 8f))
@@ -547,9 +607,10 @@ class AssistScreen(
 
         val botaoAlternar = iosButton(
             ctx, p,
-            if (zona.ativo) "Desativar temporariamente" else "Reativar área de risco",
+            if (zona.ativo) IdiomaApp.texto("Desativar temporariamente", "Desactivar temporalmente", "Temporarily disable")
+            else IdiomaApp.texto("Reativar área de risco", "Reactivar zona de riesgo", "Re-enable risk zone"),
         )
-        val botaoExcluir = iosButton(ctx, p, "Excluir área", p.red)
+        val botaoExcluir = iosButton(ctx, p, IdiomaApp.texto("Excluir área", "Eliminar zona", "Delete zone"), p.red)
         sheet.add(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), 0)
@@ -564,7 +625,7 @@ class AssistScreen(
         }
         botaoExcluir.setOnClickListener {
             bancoLocal.excluirZonaRisco(zona.id)
-            Toast.makeText(ctx, "Área removida", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, IdiomaApp.texto("Área removida", "Zona eliminada", "Zone removed"), Toast.LENGTH_SHORT).show()
             sheet.dismiss()
             refresh()
         }
@@ -577,18 +638,18 @@ class AssistScreen(
         val cur = settings.currencySymbol
         val curEntry = Currencies.forCode(settings.currencyCode)
         val rCur = Sections.row(ctx, p,
-            title = "Currency",
-            subtitle = curEntry?.name ?: "Custom symbol",
+            title = IdiomaApp.texto("Moeda", "Moneda", "Currency"),
+            subtitle = curEntry?.name ?: IdiomaApp.texto("Símbolo personalizado", "Símbolo personalizado", "Custom symbol"),
             value = if (curEntry != null) "${curEntry.symbol} · ${curEntry.code}"
                     else settings.currencySymbol,
             iconGlyph = "globe", iconTint = p.tint, chevron = true,
         ) { pickCurrency() }
         val (rMile, mile) = Sections.formField(ctx, p,
-            "Min $cur / ${if (isKm) "km" else "mile"}",
+            "${IdiomaApp.texto("Mín", "Mín", "Min")} $cur / ${if (isKm) "km" else IdiomaApp.texto("milha", "milla", "mile")}",
             "%.2f".format(if (isKm) settings.minPerMileCents / 1.609344 / 100.0 else settings.minPerMileCents / 100.0))
-        val (rHour, hour) = Sections.formField(ctx, p, "Min $cur / hour", "%.2f".format(settings.minPerHourCents / 100.0))
-        val (rPayout, payout) = Sections.formField(ctx, p, "Min payout", "%.2f".format(settings.minPayoutCents / 100.0), hint = cur)
-        val (rDist, dist) = Sections.formField(ctx, p, "Max distance (${if (isKm) "km" else "mi"})",
+        val (rHour, hour) = Sections.formField(ctx, p, "${IdiomaApp.texto("Mín", "Mín", "Min")} $cur / ${IdiomaApp.texto("hora", "hora", "hour")}", "%.2f".format(settings.minPerHourCents / 100.0))
+        val (rPayout, payout) = Sections.formField(ctx, p, IdiomaApp.texto("Valor mínimo", "Pago mínimo", "Min payout"), "%.2f".format(settings.minPayoutCents / 100.0), hint = cur)
+        val (rDist, dist) = Sections.formField(ctx, p, "${IdiomaApp.texto("Distância máx", "Distancia máx", "Max distance")} (${if (isKm) "km" else "mi"})",
             "%.1f".format(if (isKm) settings.maxDistanceKm else settings.maxDistanceKm * 0.621371))
         card.addView(rCur); card.addView(Sections.separator(ctx, p))
         card.addView(rMile); card.addView(Sections.separator(ctx, p))
@@ -597,86 +658,176 @@ class AssistScreen(
         card.addView(rDist); card.addView(Sections.separator(ctx, p))
         card.addView(LinearLayout(ctx).apply {
             setPadding(dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 12f), dp(ctx, 12f))
-            val btn = iosButton(ctx, p, "Save rules")
+            val btn = iosButton(ctx, p, IdiomaApp.texto("Salvar regras", "Guardar reglas", "Save rules"))
             addView(btn, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             btn.setOnClickListener {
-                val perDist = (mile.text.toString().toDoubleOrNull() ?: 1.5) * 100
+                val perDist = (mile.text.toString().replace(",", ".").toDoubleOrNull() ?: 1.5) * 100
                 settings.minPerMileCents = (if (isKm) perDist * 1.609344 else perDist).toInt()
-                settings.minPerHourCents = ((hour.text.toString().toDoubleOrNull() ?: 20.0) * 100).toInt()
-                settings.minPayoutCents = ((payout.text.toString().toDoubleOrNull() ?: 4.0) * 100).toInt()
-                settings.maxDistanceKm = (dist.text.toString().toDoubleOrNull() ?: 25.0).let {
+                settings.minPerHourCents = ((hour.text.toString().replace(",", ".").toDoubleOrNull() ?: 20.0) * 100).toInt()
+                settings.minPayoutCents = ((payout.text.toString().replace(",", ".").toDoubleOrNull() ?: 4.0) * 100).toInt()
+                settings.maxDistanceKm = (dist.text.toString().replace(",", ".").toDoubleOrNull() ?: 25.0).let {
                     if (isKm) it else it / 0.621371
                 }
-                Toast.makeText(ctx, "Saved", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, IdiomaApp.texto("Salvo", "Guardado", "Saved"), Toast.LENGTH_SHORT).show()
             }
         })
-        c_footer(card, "Thresholds are in your currency — Ft drivers set forint amounts (e.g. 600 Ft/km).")
+        c_footer(card, IdiomaApp.texto(
+            "Os limites utilizam a moeda configurada acima (padrão Brasil: BRL / R$).",
+            "Los límites utilizan la moneda configurada arriba.",
+            "Thresholds are in your configured currency.",
+        ))
         return card
     }
 
     private fun aboutCard(): View {
         val card = Sections.card(ctx, p)
         card.addView(Sections.row(ctx, p,
-            title = "Aplicativos monitorados",
+            title = IdiomaApp.texto("Aplicativos monitorados", "Aplicaciones monitoreadas", "Watched apps"),
             value = "${ctx.resources.getStringArray(app.gigflow.driver.R.array.watched_packages).size} apps",
             iconGlyph = "grid", iconTint = p.tint,
             chevron = true,
         ) { showWatchedApps() })
         card.addView(Sections.separator(ctx, p))
         card.addView(Sections.row(ctx, p,
-            title = "Privacidade (LGPD)",
-            subtitle = "Leitura de tela 100% local no dispositivo",
+            title = IdiomaApp.texto("Privacidade (LGPD)", "Privacidad (LGPD)", "Privacy (Local)"),
+            subtitle = IdiomaApp.texto("Leitura de tela 100% local no dispositivo", "Lectura de pantalla 100% local en el dispositivo", "100% on-device screen processing"),
             iconGlyph = "doc", iconTint = p.green,
         ))
         card.addView(Sections.separator(ctx, p))
         card.addView(Sections.row(ctx, p,
-            title = "Versão",
+            title = IdiomaApp.texto("Versão", "Versión", "Version"),
             value = try {
                 ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
             } catch (_: Exception) { "?" },
             iconGlyph = "doc", iconTint = p.gray,
         ))
-        c_footer(card, "Tudo permanece no dispositivo. Rota Segura não possui vínculo com Uber, 99 ou GO.")
+        c_footer(card, IdiomaApp.texto(
+            "Tudo permanece no dispositivo. Rota Segura não possui vínculo com Uber, 99 ou GO.",
+            "Todo permanece en el dispositivo. Rota Segura no tiene vínculo con Uber, 99 o GO.",
+            "Everything stays on-device. Rota Segura is not affiliated with Uber, 99 or GO.",
+        ))
         return card
     }
 
-    /** Units, overlay timing, haptics, log management. */
+    /** Idioma, unidades, tempo do overlay, vibração e histórico. */
     private fun preferencesCard(): View {
         val card = Sections.card(ctx, p)
+        val idiomaAtual = IdiomaSuportado.deCodigo(settings.codigoIdioma)
 
-        // Distance unit — segmented
-        card.addView(prefSegmentedRow("Units", listOf("Miles", "Kilometres"),
-            if (settings.distanceUnit == "KM") 1 else 0) {
+        card.addView(Sections.row(
+            ctx, p,
+            title = IdiomaApp.texto("Idioma", "Idioma", "Language"),
+            subtitle = idiomaAtual.nomeExibicao,
+            value = idiomaAtual.codigo,
+            iconGlyph = "globe", iconTint = p.tint,
+            chevron = true,
+        ) { escolherIdioma() })
+        card.addView(Sections.separator(ctx, p))
+
+        card.addView(prefSegmentedRow(
+            IdiomaApp.texto("Unidades", "Unidades", "Units"),
+            listOf(IdiomaApp.texto("Milhas", "Millas", "Miles"), IdiomaApp.texto("Quilômetros", "Kilómetros", "Kilometres")),
+            if (settings.distanceUnit == "KM") 1 else 0,
+        ) {
             settings.distanceUnit = if (it == 1) "KM" else "MI"
         })
         card.addView(Sections.separator(ctx, p))
 
-        // Overlay timeout — segmented
         val secs = listOf(0, 10, 30, 60)
-        card.addView(prefSegmentedRow("Overlay shows for",
-            listOf("Until gone", "10 s", "30 s", "60 s"),
-            secs.indexOf(settings.overlaySeconds).coerceAtLeast(0)) {
+        card.addView(prefSegmentedRow(
+            IdiomaApp.texto("Duração do card flutuante", "Duración de la tarjeta", "Overlay shows for"),
+            listOf(IdiomaApp.texto("Até sumir", "Hasta desaparecer", "Until gone"), "10 s", "30 s", "60 s"),
+            secs.indexOf(settings.overlaySeconds).coerceAtLeast(0),
+        ) {
             settings.overlaySeconds = secs[it]
         })
         card.addView(Sections.separator(ctx, p))
 
-        // Haptics
-        val (rHap, _) = Sections.switchRow(ctx, p, "Haptic feedback",
-            "Vibrate on taps and toggles", settings.haptics) { settings.haptics = it }
+        val (rHap, _) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Resposta tátil", "Vibración táctil", "Haptic feedback"),
+            IdiomaApp.texto("Vibrar ao tocar botões e seletores", "Vibrar al tocar botones y controles", "Vibrate on taps and toggles"),
+            settings.haptics,
+        ) { settings.haptics = it }
         card.addView(rHap)
         card.addView(Sections.separator(ctx, p))
 
-        // Clear offer log — destructive
         card.addView(Sections.row(ctx, p,
-            title = "Clear offer log",
-            subtitle = "Removes the local history of scored offers",
+            title = IdiomaApp.texto("Limpar histórico de ofertas", "Borrar historial de ofertas", "Clear offer log"),
+            subtitle = IdiomaApp.texto("Remove o histórico local de ofertas avaliadas", "Elimina el historial local de ofertas evaluadas", "Removes the local history of scored offers"),
             iconGlyph = "trash", iconTint = p.red,
         ) {
             OfferLog.clear(ctx)
-            Toast.makeText(ctx, "Offer log cleared", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, IdiomaApp.texto("Histórico limpo", "Historial borrado", "Offer log cleared"), Toast.LENGTH_SHORT).show()
         })
         return card
+    }
+
+    private fun escolherIdioma() {
+        val sheet = IosSheet(ctx, p)
+        val atual = IdiomaSuportado.deCodigo(settings.codigoIdioma)
+        val col = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx, 20f), dp(ctx, 4f), dp(ctx, 20f), dp(ctx, 10f))
+            addView(TextView(ctx).apply {
+                text = IdiomaApp.texto("Idioma do aplicativo", "Idioma de la aplicación", "App language")
+                textSize = Ios.T_HEADLINE
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(p.label)
+            })
+            addView(TextView(ctx).apply {
+                text = IdiomaApp.texto(
+                    "Selecione o idioma da interface e dos alertas por voz.",
+                    "Selecciona el idioma de la interfaz y alertas por voz.",
+                    "Select interface and voice alert language.",
+                )
+                textSize = Ios.T_FOOTNOTE
+                setTextColor(p.label2)
+                setPadding(0, dp(ctx, 2f), 0, dp(ctx, 6f))
+            })
+        }
+        sheet.add(col)
+
+        val lista = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(ctx, 8f))
+        }
+        IdiomaSuportado.entries.forEach { idioma ->
+            val selecionado = idioma == atual
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(ctx, 20f), dp(ctx, 10f), dp(ctx, 20f), dp(ctx, 10f))
+            }
+            row.addView(TextView(ctx).apply {
+                text = idioma.codigo
+                textSize = Ios.T_CAPTION
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (selecionado) p.tint else p.label)
+                gravity = android.view.Gravity.CENTER
+                background = Ios.rounded(7f, if (selecionado) p.card2 else p.fill, ctx)
+            }, LinearLayout.LayoutParams(dp(ctx, 56f), dp(ctx, 30f)).apply {
+                rightMargin = dp(ctx, 12f)
+            })
+            row.addView(TextView(ctx).apply {
+                text = idioma.nomeExibicao
+                textSize = Ios.T_BODY
+                setTextColor(p.label)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (selecionado) {
+                row.addView(Icons.view(ctx, "checkmark", p.tint, 16f))
+            }
+            row.pressable()
+            row.setOnClickListener {
+                row.haptic()
+                settings.codigoIdioma = idioma.codigo
+                IdiomaApp.definir(ctx, idioma.codigo)
+                sheet.dismiss()
+                (ctx as? android.app.Activity)?.recreate()
+            }
+            lista.addView(row)
+        }
+        sheet.add(lista).show()
     }
 
     private fun prefSegmentedRow(
@@ -709,7 +860,7 @@ class AssistScreen(
             val overridden = settings.platformOverride(pkg) != null
             card.addView(Sections.row(ctx, p,
                 title = name,
-                value = if (overridden) "Custom" else null,
+                value = if (overridden) IdiomaApp.texto("Personalizado", "Personalizado", "Custom") else null,
                 iconGlyph = "slider", iconTint = if (overridden) p.orange else p.gray,
                 chevron = true,
             ) { editAppRules(name, pkg) })
@@ -732,25 +883,35 @@ class AssistScreen(
                 textSize = Ios.T_HEADLINE; setTypeface(typeface, Typeface.BOLD); setTextColor(p.label)
             })
             addView(TextView(ctx).apply {
-                text = "Overrides the global rules for offers from this app."
+                text = IdiomaApp.texto(
+                    "Substitui as regras globais para ofertas deste aplicativo.",
+                    "Anula las reglas globales para ofertas de esta aplicación.",
+                    "Overrides the global rules for offers from this app.",
+                )
                 textSize = Ios.T_FOOTNOTE; setTextColor(p.label2)
                 setPadding(0, dp(ctx, 2f), 0, dp(ctx, 12f))
             })
         }
 
-        val (rA, swA) = Sections.switchRow(ctx, p, "Auto-accept good offers",
-            "Countdown applies", eff.autoAccept) { }
-        val (rD, swD) = Sections.switchRow(ctx, p, "Auto-decline bad offers",
-            "Immediate", eff.autoDecline) { }
+        val (rA, swA) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Aceite automático (boas)", "Aceptar auto (buenas)", "Auto-accept good offers"),
+            IdiomaApp.texto("Com contagem regressiva", "Con cuenta regresiva", "Countdown applies"),
+            eff.autoAccept,
+        ) { }
+        val (rD, swD) = Sections.switchRow(ctx, p,
+            IdiomaApp.texto("Recusa automática (ruins)", "Rechazar auto (malas)", "Auto-decline bad offers"),
+            IdiomaApp.texto("Imediata", "Inmediata", "Immediate"),
+            eff.autoDecline,
+        ) { }
         col.addView(rA); col.addView(Sections.separator(ctx, p)); col.addView(rD)
         col.addView(Sections.separator(ctx, p))
 
         val (r1, mile) = Sections.formField(ctx, p,
-            "Min $cur / ${if (isKm) "km" else "mile"}",
+            "${IdiomaApp.texto("Mín", "Mín", "Min")} $cur / ${if (isKm) "km" else IdiomaApp.texto("milha", "milla", "mile")}",
             "%.2f".format(if (isKm) eff.minPerMileCents / 1.609344 / 100.0 else eff.minPerMileCents / 100.0))
-        val (r2, hour) = Sections.formField(ctx, p, "Min $cur / hour", "%.2f".format(eff.minPerHourCents / 100.0))
-        val (r3, payout) = Sections.formField(ctx, p, "Min payout", "%.2f".format(eff.minPayoutCents / 100.0), hint = cur)
-        val (r4, dist) = Sections.formField(ctx, p, "Max distance (${if (isKm) "km" else "mi"})",
+        val (r2, hour) = Sections.formField(ctx, p, "${IdiomaApp.texto("Mín", "Mín", "Min")} $cur / ${IdiomaApp.texto("hora", "hora", "hour")}", "%.2f".format(eff.minPerHourCents / 100.0))
+        val (r3, payout) = Sections.formField(ctx, p, IdiomaApp.texto("Valor mínimo", "Pago mínimo", "Min payout"), "%.2f".format(eff.minPayoutCents / 100.0), hint = cur)
+        val (r4, dist) = Sections.formField(ctx, p, "${IdiomaApp.texto("Distância máx", "Distancia máx", "Max distance")} (${if (isKm) "km" else "mi"})",
             "%.1f".format(if (isKm) eff.maxDistanceKm else eff.maxDistanceKm * 0.621371))
         col.addView(r1); col.addView(Sections.separator(ctx, p))
         col.addView(r2); col.addView(Sections.separator(ctx, p))
@@ -758,8 +919,8 @@ class AssistScreen(
         col.addView(r4)
         sheet.add(col)
 
-        val save = iosButton(ctx, p, "Save overrides")
-        val reset = iosButton(ctx, p, "Reset to global rules", p.fill)
+        val save = iosButton(ctx, p, IdiomaApp.texto("Salvar regras do app", "Guardar reglas de la app", "Save overrides"))
+        val reset = iosButton(ctx, p, IdiomaApp.texto("Restaurar regras globais", "Restaurar reglas globales", "Reset to global rules"), p.fill)
         reset.setTextColor(p.label)
         sheet.add(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -769,10 +930,10 @@ class AssistScreen(
         })
 
         save.setOnClickListener {
-            val dpm = mile.text.toString().toDoubleOrNull() ?: return@setOnClickListener bad("Min per-distance")
-            val dph = hour.text.toString().toDoubleOrNull() ?: return@setOnClickListener bad("Min per-hour")
-            val pay = payout.text.toString().toDoubleOrNull() ?: return@setOnClickListener bad("Min payout")
-            val d = dist.text.toString().toDoubleOrNull() ?: return@setOnClickListener bad("Max distance")
+            val dpm = mile.text.toString().replace(",", ".").toDoubleOrNull() ?: return@setOnClickListener bad(IdiomaApp.texto("Mínimo por distância", "Mínimo por distancia", "Min per-distance"))
+            val dph = hour.text.toString().replace(",", ".").toDoubleOrNull() ?: return@setOnClickListener bad(IdiomaApp.texto("Mínimo por hora", "Mínimo por hora", "Min per-hour"))
+            val pay = payout.text.toString().replace(",", ".").toDoubleOrNull() ?: return@setOnClickListener bad(IdiomaApp.texto("Valor mínimo", "Pago mínimo", "Min payout"))
+            val d = dist.text.toString().replace(",", ".").toDoubleOrNull() ?: return@setOnClickListener bad(IdiomaApp.texto("Distância máxima", "Distancia máxima", "Max distance"))
             settings.setPlatformOverride(pkg, JSONObject()
                 .put("autoAccept", swA.isChecked)
                 .put("autoDecline", swD.isChecked)
@@ -781,7 +942,7 @@ class AssistScreen(
                 .put("minPayoutCents", (pay * 100).toInt())
                 .put("maxDistanceKm", if (isKm) d else d * 1.609344)
             )
-            Toast.makeText(ctx, "$name rules saved", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "$name: ${IdiomaApp.texto("regras salvas", "reglas guardadas", "rules saved")}", Toast.LENGTH_SHORT).show()
             sheet.dismiss(); refresh()
         }
         reset.setOnClickListener {
@@ -792,7 +953,7 @@ class AssistScreen(
     }
 
     private fun bad(msg: String) {
-        Toast.makeText(ctx, "$msg must be a number", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, "$msg: ${IdiomaApp.texto("informe um número válido", "ingresa un número válido", "must be a number")}", Toast.LENGTH_SHORT).show()
     }
 
     /** Every currency in the registry, plus a custom-symbol escape hatch. */
@@ -802,13 +963,17 @@ class AssistScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ctx, 20f), dp(ctx, 4f), dp(ctx, 20f), dp(ctx, 10f))
             addView(TextView(ctx).apply {
-                text = "Currency"
+                text = IdiomaApp.texto("Moeda", "Moneda", "Currency")
                 textSize = Ios.T_HEADLINE
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(p.label)
             })
             addView(TextView(ctx).apply {
-                text = "Used for rule thresholds, amounts and voice alerts. The assistant matches this currency's symbol and code on offer cards."
+                text = IdiomaApp.texto(
+                    "Usada nos limites de ganho, valores e alertas por voz.",
+                    "Usada en los límites de ganancia, montos y alertas por voz.",
+                    "Used for rule thresholds, amounts and voice alerts.",
+                )
                 textSize = Ios.T_FOOTNOTE
                 setTextColor(p.label2)
                 setPadding(0, dp(ctx, 2f), 0, 0)
@@ -825,8 +990,8 @@ class AssistScreen(
         }
         list.addView(Sections.separator(ctx, p))
         list.addView(Sections.row(ctx, p,
-            title = "Custom symbol…",
-            subtitle = "Type any symbol — offers match on it too",
+            title = IdiomaApp.texto("Símbolo personalizado…", "Símbolo personalizado…", "Custom symbol…"),
+            subtitle = IdiomaApp.texto("Digite qualquer símbolo monetário", "Escribe cualquier símbolo monetario", "Type any symbol — offers match on it too"),
             iconGlyph = "plus.circle", iconTint = p.gray,
             chevron = true,
         ) { sheet.dismiss(); pickCustomCurrency() })
@@ -898,7 +1063,7 @@ class AssistScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ctx, 20f), dp(ctx, 4f), dp(ctx, 20f), dp(ctx, 12f))
             addView(TextView(ctx).apply {
-                text = "Custom currency"
+                text = IdiomaApp.texto("Moeda personalizada", "Moneda personalizada", "Custom currency")
                 textSize = Ios.T_HEADLINE
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(p.label)
@@ -906,7 +1071,7 @@ class AssistScreen(
             })
             addView(field)
         })
-        val save = iosButton(ctx, p, "Use this symbol")
+        val save = iosButton(ctx, p, IdiomaApp.texto("Usar este símbolo", "Usar este símbolo", "Use this symbol"))
         sheet.add(LinearLayout(ctx).apply {
             setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), 0)
             addView(save)
@@ -914,7 +1079,7 @@ class AssistScreen(
         save.setOnClickListener {
             val sym = field.text.toString().trim()
             if (sym.isEmpty()) {
-                Toast.makeText(ctx, "Enter a symbol", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, IdiomaApp.texto("Digite um símbolo", "Ingresa un símbolo", "Enter a symbol"), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             settings.currencySymbol = sym
@@ -931,7 +1096,7 @@ class AssistScreen(
             setPadding(dp(ctx, 20f), dp(ctx, 4f), dp(ctx, 20f), dp(ctx, 12f))
         }
         col.addView(TextView(ctx).apply {
-            text = "Watched apps"
+            text = IdiomaApp.texto("Aplicativos monitorados", "Aplicaciones monitoreadas", "Watched apps")
             textSize = Ios.T_HEADLINE
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(p.label)
@@ -950,7 +1115,11 @@ class AssistScreen(
             })
         }
         col.addView(TextView(ctx).apply {
-            text = "The assistant only reads these apps. It can't see anything else on your phone."
+            text = IdiomaApp.texto(
+                "O assistente lê apenas estes aplicativos e não enxerga nada além deles.",
+                "El asistente solo lee estas aplicaciones y no ve nada más en tu teléfono.",
+                "The assistant only reads these apps. It can't see anything else on your phone.",
+            )
             textSize = Ios.T_FOOTNOTE; setTextColor(p.label2)
             setPadding(0, dp(ctx, 8f), 0, 0)
         })
@@ -966,8 +1135,12 @@ class AssistScreen(
         ))
         card.addView(Sections.separator(ctx, p))
         card.addView(Sections.row(ctx, p,
-            title = "Licença MIT (Open Source)",
-            subtitle = "Derivado da base GigFlow — Copyright (c) 2026 Emre Karaaslan",
+            title = IdiomaApp.texto("Licença MIT (Open Source)", "Licencia MIT (Código Abierto)", "MIT License (Open Source)"),
+            subtitle = IdiomaApp.texto(
+                "Derivado da base GigFlow — Copyright (c) 2026 Emre Karaaslan",
+                "Derivado de la base GigFlow — Copyright (c) 2026 Emre Karaaslan",
+                "Derived from GigFlow — Copyright (c) 2026 Emre Karaaslan",
+            ),
             iconGlyph = "doc", iconTint = p.gray,
         ))
         return card

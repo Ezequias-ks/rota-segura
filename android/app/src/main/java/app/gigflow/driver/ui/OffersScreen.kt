@@ -12,13 +12,13 @@ import app.gigflow.driver.ui.Ios.Palette
 import app.gigflow.driver.ui.Ios.dp
 import app.gigflow.driver.ui.Ios.haptic
 import app.gigflow.driver.ui.Ios.pressable
-import java.text.SimpleDateFormat
+import br.com.kiastech.rotasegura.nucleo.IdiomaApp
 import java.util.*
 
 /** Offers — the assistant's scored-offer feed with verdict filters. */
 class OffersScreen(ctx: Context, private val p: Palette, private val settings: app.gigflow.driver.SettingsRepository) {
 
-    val screen = Screen(ctx, p, "Offers")
+    val screen = Screen(ctx, p, IdiomaApp.texto("Ofertas", "Ofertas", "Offers"))
     private val ctx: Context = ctx
     private var filter = 0 // 0 all, 1 good, 2 meh, 3 bad
 
@@ -40,7 +40,12 @@ class OffersScreen(ctx: Context, private val p: Palette, private val settings: a
         val segWrap = FrameLayout(ctx).apply {
             setPadding(dp(ctx, 16f), dp(ctx, 4f), dp(ctx, 16f), 0)
         }
-        val seg = IosSegmented(ctx, p, listOf("All", "Good", "Borderline", "Skipped"), initial = filter)
+        val seg = IosSegmented(ctx, p, listOf(
+            IdiomaApp.texto("Todas", "Todas", "All"),
+            IdiomaApp.texto("Boas", "Buenas", "Good"),
+            IdiomaApp.texto("Médias", "Regulares", "Borderline"),
+            IdiomaApp.texto("Recusadas", "Rechazadas", "Skipped"),
+        ), initial = filter)
         seg.onSelected = { filter = it; refresh() }
         segWrap.addView(seg)
         c.addView(segWrap)
@@ -79,12 +84,14 @@ class OffersScreen(ctx: Context, private val p: Palette, private val settings: a
             "GOOD" -> p.green; "MEH" -> p.orange; else -> p.red
         }
         val verdictLabel = when (e.verdict) {
-            "GOOD" -> "Good offer"; "MEH" -> "Borderline"; else -> "Skipped"
+            "GOOD" -> IdiomaApp.texto("Lucrativa", "Rentable", "Good offer")
+            "MEH" -> IdiomaApp.texto("Margem limite", "Margen límite", "Borderline")
+            else -> IdiomaApp.texto("Recusar", "Rechazar", "Skipped")
         }
         val app = e.pkg.substringAfterLast('.')
             .replace("driverapp", "Dasher").replaceFirstChar { it.uppercase() }
         val stats = buildString {
-            if (e.reservation) append("Reserved")
+            if (e.reservation) append(IdiomaApp.texto("Agendada", "Programada", "Reserved"))
             e.distanceKm?.let { if (isNotEmpty()) append(" · "); append(distText(it)) }
             e.durationMin?.let { if (isNotEmpty()) append(" · "); append("${it.toInt()} min") }
             e.perMileCents?.let { if (isNotEmpty()) append(" · "); append(perDistText(it, e.currency)) }
@@ -123,7 +130,7 @@ class OffersScreen(ctx: Context, private val p: Palette, private val settings: a
                 })
             })
             addView(TextView(ctx).apply {
-                text = stats.ifEmpty { "Offer seen" }
+                text = stats.ifEmpty { IdiomaApp.texto("Oferta vista", "Oferta vista", "Offer seen") }
                 textSize = Ios.T_FOOTNOTE
                 setTextColor(p.label2)
                 setPadding(0, dp(ctx, 1f), 0, 0)
@@ -162,17 +169,20 @@ class OffersScreen(ctx: Context, private val p: Palette, private val settings: a
         })
         col.addView(TextView(ctx).apply {
             text = e.pkg.substringAfterLast('.') + " · " +
-                SimpleDateFormat("EEE, MMM d 'at' h:mm a", Locale.US).format(Date(e.at))
+                IdiomaApp.formatarData(e.at, "EEE, d 'de' MMM 'às' HH:mm", "EEE, d 'de' MMM 'a las' HH:mm", "EEE, MMM d 'at' h:mm a")
             textSize = Ios.T_FOOTNOTE; setTextColor(p.label2)
             setPadding(0, dp(ctx, 4f), 0, dp(ctx, 14f))
         })
         val metrics = listOfNotNull(
-            if (e.reservation) "Type" to "Reservation" else null,
-            e.distanceKm?.let { "Distance" to distText(it) },
-            e.durationMin?.let { "Duration" to "${it.toInt()} min" },
-            e.perMileCents?.let { "Per ${if (isKm()) "kilometre" else "mile"}" to perDistText(it, e.currency).substringBefore('/') },
-            e.perHourCents?.let { "Per hour" to Ios.money(it, e.currency) },
-            "Action" to (if (e.action == "shown") "Seen only" else e.action.replace('_', ' ')),
+            if (e.reservation) IdiomaApp.texto("Tipo", "Tipo", "Type") to IdiomaApp.texto("Agendada", "Programada", "Reservation") else null,
+            e.distanceKm?.let { IdiomaApp.texto("Distância", "Distancia", "Distance") to distText(it) },
+            e.durationMin?.let { IdiomaApp.texto("Duração", "Duración", "Duration") to "${it.toInt()} min" },
+            e.perMileCents?.let {
+                val unit = if (isKm()) IdiomaApp.texto("quilômetro", "kilómetro", "kilometre") else IdiomaApp.texto("milha", "milla", "mile")
+                "${IdiomaApp.texto("Por", "Por", "Per")} $unit" to perDistText(it, e.currency).substringBefore('/')
+            },
+            e.perHourCents?.let { IdiomaApp.texto("Por hora", "Por hora", "Per hour") to Ios.money(it, e.currency) },
+            IdiomaApp.texto("Ação", "Acción", "Action") to (if (e.action == "shown") IdiomaApp.texto("Apenas visualizada", "Solo vista", "Seen only") else e.action.replace('_', ' ')),
         )
         metrics.forEachIndexed { i, (k, v) ->
             if (i > 0) col.addView(Sections.separator(ctx, p))
@@ -197,14 +207,18 @@ class OffersScreen(ctx: Context, private val p: Palette, private val settings: a
         gravity = Gravity.CENTER
         setPadding(dp(ctx, 40f), dp(ctx, 80f), dp(ctx, 40f), dp(ctx, 40f))
         addView(TextView(ctx).apply {
-            text = "No offers yet"
+            text = IdiomaApp.texto("Nenhuma oferta ainda", "Aún no hay ofertas", "No offers yet")
             textSize = Ios.T_TITLE2
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(p.label)
             gravity = Gravity.CENTER
         })
         addView(TextView(ctx).apply {
-            text = "Go online in a driver app — when an offer card appears, GigFlow scores it and it shows up here."
+            text = IdiomaApp.texto(
+                "Fique online em um app de corridas — quando surgir uma oferta, o Rota Segura avalia e registra aqui.",
+                "Conéctate en una app de viajes — cuando aparezca una oferta, Rota Segura la evalúa y la muestra aquí.",
+                "Go online in a driver app — when an offer card appears, Rota Segura scores it and it shows up here.",
+            )
             textSize = Ios.T_SUBHEAD
             setTextColor(p.label2)
             gravity = Gravity.CENTER
@@ -218,10 +232,10 @@ class OffersScreen(ctx: Context, private val p: Palette, private val settings: a
         val yest = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
         return when {
             cal.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) &&
-                cal.get(Calendar.YEAR) == today.get(Calendar.YEAR) -> "Today"
+                cal.get(Calendar.YEAR) == today.get(Calendar.YEAR) -> IdiomaApp.texto("Hoje", "Hoy", "Today")
             cal.get(Calendar.DAY_OF_YEAR) == yest.get(Calendar.DAY_OF_YEAR) &&
-                cal.get(Calendar.YEAR) == yest.get(Calendar.YEAR) -> "Yesterday"
-            else -> SimpleDateFormat("EEEE, MMM d", Locale.US).format(Date(ts))
+                cal.get(Calendar.YEAR) == yest.get(Calendar.YEAR) -> IdiomaApp.texto("Ontem", "Ayer", "Yesterday")
+            else -> IdiomaApp.formatarData(ts, "EEEE, d 'de' MMM", "EEEE, d 'de' MMM", "EEEE, MMM d")
         }
     }
 }

@@ -1,6 +1,7 @@
 package app.gigflow.driver
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.view.WindowInsetsController
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import app.gigflow.driver.ui.*
+import br.com.kiastech.rotasegura.nucleo.IdiomaApp
 
 /**
  * GigFlow Driver — iOS-styled companion.
@@ -40,8 +42,13 @@ class MainActivity : Activity() {
     private lateinit var tabBar: TabBar
     private var current = 0
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(IdiomaApp.aplicarNoContexto(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        IdiomaApp.carregar(this)
         settings = SettingsRepository(this)
         db = LocalDb(this)
         p = Ios.palette(this)
@@ -55,11 +62,11 @@ class MainActivity : Activity() {
         content = FrameLayout(this)
         tabBar = TabBar(this, p)
         tabBar.setTabs(listOf(
-            TabBar.Tab("house", "Home"),
-            TabBar.Tab("tag", "Offers"),
-            TabBar.Tab("plus.circle", "Track"),
-            TabBar.Tab("calendar", "Plan"),
-            TabBar.Tab("slider", "Assist"),
+            TabBar.Tab("house", IdiomaApp.texto("Início", "Inicio", "Home")),
+            TabBar.Tab("tag", IdiomaApp.texto("Ofertas", "Ofertas", "Offers")),
+            TabBar.Tab("plus.circle", IdiomaApp.texto("Registrar", "Registro", "Track")),
+            TabBar.Tab("calendar", IdiomaApp.texto("Agenda", "Horario", "Plan")),
+            TabBar.Tab("slider", IdiomaApp.texto("Assistente", "Asistente", "Assist")),
         ))
         tabBar.onSelect = { show(it) }
 
@@ -98,7 +105,13 @@ class MainActivity : Activity() {
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         }
 
-        show(0)
+        val abaInicial = savedInstanceState?.getInt("aba_atual", 0) ?: 0
+        tabBar.select(abaInicial)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("aba_atual", current)
     }
 
     private fun show(i: Int) {

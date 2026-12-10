@@ -44,9 +44,9 @@ object MotorRegras {
         val motivos = mutableListOf<String>()
         for (risco in riscosDetectados) {
             val prefixo = if (risco.zona.nivelRisco == NivelRisco.EVITAR_CRITICO) {
-                "ÁREA DE RISCO CRÍTICA"
+                IdiomaApp.texto("ÁREA DE RISCO CRÍTICA", "ZONA DE RIESGO CRÍTICA", "CRITICAL RISK ZONE")
             } else {
-                "ATENÇÃO NA ROTA"
+                IdiomaApp.texto("ATENÇÃO NA ROTA", "ATENCIÓN EN LA RUTA", "ROUTE CAUTION")
             }
             motivos.add("$prefixo: ${risco.zona.termoOuNome}")
         }
@@ -63,7 +63,7 @@ object MotorRegras {
             if (liquidoPorKmCentavos >= minimoKm) {
                 aprovados++
             } else {
-                motivos.add("abaixo da meta líquida/km")
+                motivos.add(IdiomaApp.texto("abaixo da meta líquida/km", "por debajo de la meta neta/km", "below net/km target"))
             }
         }
         if (liquidoPorHoraCentavos != null) {
@@ -71,21 +71,21 @@ object MotorRegras {
             if (liquidoPorHoraCentavos >= config.minimoLiquidoPorHoraCentavos) {
                 aprovados++
             } else {
-                motivos.add("abaixo da meta líquida/h")
+                motivos.add(IdiomaApp.texto("abaixo da meta líquida/h", "por debajo de la meta neta/h", "below net/hour target"))
             }
         }
         verificacoes++
         if (lucroLiquidoCentavos >= parametros.minimoCorridaCentavos) {
             aprovados++
         } else {
-            motivos.add("lucro líquido abaixo do piso")
+            motivos.add(IdiomaApp.texto("lucro líquido abaixo do piso", "beneficio neto por debajo del mínimo", "net profit below floor"))
         }
         if (distanciaKm != null) {
             verificacoes++
             if (distanciaKm <= parametros.distanciaMaximaKm) {
                 aprovados++
             } else {
-                motivos.add("distância total acima do limite")
+                motivos.add(IdiomaApp.texto("distância total acima do limite", "distancia total por encima del límite", "total distance above limit"))
             }
         }
 

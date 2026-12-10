@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 import br.com.kiastech.rotasegura.nucleo.AnalisadorOferta
 import br.com.kiastech.rotasegura.nucleo.BancoLocal
 import br.com.kiastech.rotasegura.nucleo.ControladorSobreposicao
+import br.com.kiastech.rotasegura.nucleo.IdiomaApp
 import br.com.kiastech.rotasegura.nucleo.MotorRegras
 import br.com.kiastech.rotasegura.nucleo.NivelRisco
 import br.com.kiastech.rotasegura.nucleo.OfertaAvaliadaRota
@@ -65,11 +66,17 @@ class GigFlowAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        val idioma = IdiomaApp.carregar(this)
         settings = SettingsRepository(this)
         overlay = ControladorSobreposicao(this)
         bancoLocal = BancoLocal(this)
         localDb = LocalDb(this)
-        tts = TextToSpeech(this) { /* ready */ }
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = IdiomaApp.carregar(this).locale
+            }
+        }
+        tts?.language = idioma.locale
         instance = this
     }
 
@@ -133,10 +140,16 @@ class GigFlowAccessibilityService : AccessibilityService() {
             }
             if (delay > 0) scheduleAutoAccept(avaliada, dead, delay)
             if (settings.voiceAlerts) {
+                tts?.language = IdiomaApp.carregar(this).locale
                 val fala = if (avaliada.temRiscoCritico) {
-                    "Alerta crítico, área de risco detectada"
+                    IdiomaApp.texto(
+                        "Alerta crítico, área de risco detectada",
+                        "Alerta crítica, zona de riesgo detectada",
+                        "Critical alert, risk zone detected",
+                    )
                 } else {
-                    "Oferta teste, ${spokenAmount(o.valorBrutoCentavos, o.simboloMoeda)}"
+                    val prefixo = IdiomaApp.texto("Oferta de teste", "Oferta de prueba", "Test offer")
+                    "$prefixo, ${spokenAmount(o.valorBrutoCentavos, o.simboloMoeda)}"
                 }
                 tts?.speak(fala, TextToSpeech.QUEUE_FLUSH, null, "test")
             }
@@ -201,6 +214,7 @@ class GigFlowAccessibilityService : AccessibilityService() {
         // auto-shift tracker before anything else.
         onDriverAppSeen(now)
 
+        IdiomaApp.carregar(this)
         val prefs = settings.rulesFor(pkg) // per-app overrides over globals
         val regraApp = bancoLocal.obterRegraAplicativo(pkg)
         if (!prefs.enabled || regraApp?.habilitado == false) { offerGone(); return }
@@ -267,14 +281,19 @@ class GigFlowAccessibilityService : AccessibilityService() {
         ))
 
         if (settings.voiceAlerts) {
+            tts?.language = IdiomaApp.idiomaAtual.locale
             val fala = if (avaliada.temRiscoCritico) {
                 val zona = avaliada.riscosDetectados.first().zona.termoOuNome
-                "Alerta de risco, $zona"
+                IdiomaApp.texto(
+                    "Alerta de risco, $zona",
+                    "Alerta de riesgo, $zona",
+                    "Risk alert, $zona",
+                )
             } else {
                 val rotulo = when (avaliada.veredito) {
-                    VereditoRota.VERDE -> "Corrida lucrativa"
-                    VereditoRota.AMARELO -> "Margem limite"
-                    VereditoRota.VERMELHO -> "Recusar corrida"
+                    VereditoRota.VERDE -> IdiomaApp.texto("Corrida lucrativa", "Viaje rentable", "Good offer")
+                    VereditoRota.AMARELO -> IdiomaApp.texto("Margem limite", "Margen límite", "Borderline offer")
+                    VereditoRota.VERMELHO -> IdiomaApp.texto("Recusar corrida", "Rechazar viaje", "Skip it")
                 }
                 "$rotulo, ${spokenAmount(oferta.valorBrutoCentavos, oferta.simboloMoeda)}"
             }

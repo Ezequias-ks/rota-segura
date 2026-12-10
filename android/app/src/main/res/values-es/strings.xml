@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rota Segura</string>
+    <string name="service_label">Rota Segura — Asistente de Viajes</string>
+    <string name="service_description">Lee las tarjetas de oferta mostradas por las aplicaciones configuradas (Uber y 99), calcula el beneficio neto descontando combustible y alerta de inmediato sobre zonas de riesgo guardadas localmente. Todo el procesamiento ocurre en el dispositivo.</string>
+    <string name="service_summary">Analiza rentabilidad y zonas de riesgo en tiempo real</string>
+</resources>

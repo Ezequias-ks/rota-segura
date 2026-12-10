@@ -10,7 +10,7 @@ import android.widget.TextView
 import app.gigflow.driver.*
 import app.gigflow.driver.ui.Ios.Palette
 import app.gigflow.driver.ui.Ios.dp
-import java.text.SimpleDateFormat
+import br.com.kiastech.rotasegura.nucleo.IdiomaApp
 import java.util.*
 
 /**
@@ -23,7 +23,7 @@ class DashboardScreen(
     private val db: LocalDb,
     private val settings: SettingsRepository,
 ) {
-    val screen = Screen(activity, p, "Dashboard")
+    val screen = Screen(activity, p, IdiomaApp.texto("Painel", "Panel", "Dashboard"))
     private val ctx: Context = activity
     private var period = 0 // 0 week, 1 month
 
@@ -39,12 +39,13 @@ class DashboardScreen(
         c.addView(heroCard())
         c.addView(gap(10f))
         c.addView(shareRow())
-        c.addView(Sections.header(ctx, p, "Analytics"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Análises", "Analíticas", "Analytics")))
         c.addView(LinearLayout(ctx).apply {
             setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), dp(ctx, 10f))
-            addView(IosSegmented(ctx, p, listOf("This week", "This month"), initial = period).apply {
-                // Silent rebuild — replaying animateIn() here made a simple
-                // period toggle look like a full page refresh.
+            addView(IosSegmented(ctx, p, listOf(
+                IdiomaApp.texto("Esta semana", "Esta semana", "This week"),
+                IdiomaApp.texto("Este mês", "Este mes", "This month"),
+            ), initial = period).apply {
                 onSelected = { period = it; refresh(animate = false) }
             }, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -53,13 +54,13 @@ class DashboardScreen(
         c.addView(gap(10f))
         c.addView(gridCard())
         platformCard()?.let {
-            c.addView(Sections.header(ctx, p, "By platform")); c.addView(it)
+            c.addView(Sections.header(ctx, p, IdiomaApp.texto("Por plataforma", "Por plataforma", "By platform"))); c.addView(it)
         }
-        c.addView(Sections.header(ctx, p, "Daily gross"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Bruto diário", "Bruto diario", "Daily gross")))
         c.addView(chartCard())
-        c.addView(Sections.header(ctx, p, "Assistant"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Assistente", "Asistente", "Assistant")))
         c.addView(assistantCard())
-        c.addView(Sections.header(ctx, p, "Recent activity"))
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Atividade recente", "Actividad reciente", "Recent activity")))
         c.addView(todayRecordsCard())
         c.addView(gap(24f))
 
@@ -75,13 +76,17 @@ class DashboardScreen(
             Color.argb(38, Color.red(p.orange), Color.green(p.orange), Color.blue(p.orange)),
             Color.argb(110, Color.red(p.orange), Color.green(p.orange), Color.blue(p.orange)), ctx)
         card.addView(Sections.row(ctx, p,
-            title = "Offer assistant is off",
-            subtitle = "Offers can't be scored or auto-accepted until you enable the accessibility service",
+            title = IdiomaApp.texto("Assistente de ofertas desligado", "Asistente de viajes desactivado", "Offer assistant is off"),
+            subtitle = IdiomaApp.texto(
+                "Ative o serviço de acessibilidade para analisar corridas e detectar áreas de risco",
+                "Activa el servicio de accesibilidad para analizar viajes y zonas de riesgo",
+                "Offers can't be scored or auto-accepted until you enable the accessibility service",
+            ),
             iconGlyph = "bolt", iconTint = p.orange,
         ))
         card.addView(LinearLayout(ctx).apply {
             setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), dp(ctx, 14f))
-            val btn = iosButton(ctx, p, "Enable now — takes 10 seconds")
+            val btn = iosButton(ctx, p, IdiomaApp.texto("Ativar agora — leva 10 segundos", "Activar ahora — toma 10 segundos", "Enable now — takes 10 seconds"))
             addView(btn, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             btn.setOnClickListener {
@@ -95,8 +100,12 @@ class DashboardScreen(
     private fun shareRow(): View {
         val card = Sections.card(ctx, p)
         card.addView(Sections.row(ctx, p,
-            title = "Share today's summary",
-            subtitle = "Sends your stats as text — nothing else leaves the phone",
+            title = IdiomaApp.texto("Compartilhar resumo de hoje", "Compartir resumen de hoy", "Share today's summary"),
+            subtitle = IdiomaApp.texto(
+                "Envia seus números como texto — nada sai do aparelho sem sua ação",
+                "Envía tus estadísticas como texto — nada sale del teléfono",
+                "Sends your stats as text — nothing else leaves the phone",
+            ),
             iconGlyph = "link", iconTint = p.tint, chevron = true,
         ) {
             val dayStart = Calendar.getInstance().apply {
@@ -107,19 +116,22 @@ class DashboardScreen(
             val todayOffers = OfferLog.all(ctx).filter { it.at >= dayStart }
             val good = todayOffers.count { it.verdict == "GOOD" }
             val text = buildString {
-                append("Today's GigFlow summary\n")
-                append("Net: ${money(local.earnedCents - local.spentCents, settings.currencySymbol)}\n")
-                append("Earned: ${money(local.earnedCents, settings.currencySymbol)}")
-                append(" · Spent: ${money(local.spentCents, settings.currencySymbol)}\n")
-                if (local.km > 0) append("Distance: ${dist(local.km)}\n")
-                append("Offers scored: ${todayOffers.size}")
-                if (good > 0) append(" ($good good)")
+                append(IdiomaApp.texto("Resumo de hoje — Rota Segura\n", "Resumen de hoy — Rota Segura\n", "Today's Rota Segura summary\n"))
+                append("${IdiomaApp.texto("Líquido", "Neto", "Net")}: ${money(local.earnedCents - local.spentCents, settings.currencySymbol)}\n")
+                append("${IdiomaApp.texto("Ganhos", "Ingresos", "Earned")}: ${money(local.earnedCents, settings.currencySymbol)}")
+                append(" · ${IdiomaApp.texto("Gastos", "Gastos", "Spent")}: ${money(local.spentCents, settings.currencySymbol)}\n")
+                if (local.km > 0) append("${IdiomaApp.texto("Distância", "Distancia", "Distance")}: ${dist(local.km)}\n")
+                append("${IdiomaApp.texto("Ofertas analisadas", "Ofertas analizadas", "Offers scored")}: ${todayOffers.size}")
+                if (good > 0) append(" ($good ${IdiomaApp.texto("boas", "buenas", "good")})")
             }
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(android.content.Intent.EXTRA_TEXT, text)
             }
-            ctx.startActivity(android.content.Intent.createChooser(send, "Share today's summary"))
+            ctx.startActivity(android.content.Intent.createChooser(
+                send,
+                IdiomaApp.texto("Compartilhar resumo de hoje", "Compartir resumen de hoy", "Share today's summary"),
+            ))
         })
         return card
     }
@@ -127,11 +139,11 @@ class DashboardScreen(
     private fun greeting(): View = TextView(ctx).apply {
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         text = when {
-            h < 5 -> "Working late"
-            h < 12 -> "Good morning"
-            h < 17 -> "Good afternoon"
-            h < 22 -> "Good evening"
-            else -> "Working late"
+            h < 5 -> IdiomaApp.texto("Boa madrugada", "Buenas madrugadas", "Working late")
+            h < 12 -> IdiomaApp.texto("Bom dia", "Buenos días", "Good morning")
+            h < 17 -> IdiomaApp.texto("Boa tarde", "Buenas tardes", "Good afternoon")
+            h < 22 -> IdiomaApp.texto("Boa noite", "Buenas noches", "Good evening")
+            else -> IdiomaApp.texto("Boa madrugada", "Buenas noches", "Working late")
         }
         textSize = Ios.T_SUBHEAD
         setTextColor(p.label2)
@@ -170,7 +182,7 @@ class DashboardScreen(
             setPadding(dp(ctx, 18f), dp(ctx, 16f), dp(ctx, 18f), dp(ctx, 16f))
         }
         pad.addView(TextView(ctx).apply {
-            text = "TODAY'S NET"
+            text = IdiomaApp.texto("LÍQUIDO DE HOJE", "NETO DE HOY", "TODAY'S NET")
             textSize = Ios.T_CAPTION
             setTextColor(p.label2)
             letterSpacing = 0.08f
@@ -190,11 +202,11 @@ class DashboardScreen(
         })
         pad.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(miniStat("Gross", money(gross)))
-            addView(miniStat("Hours", hours?.let { "%.1f".format(it) } ?: "—"))
-            addView(miniStat("${settings.currencySymbol}/hr",
+            addView(miniStat(IdiomaApp.texto("Bruto", "Bruto", "Gross"), money(gross)))
+            addView(miniStat(IdiomaApp.texto("Horas", "Horas", "Hours"), hours?.let { "%.1f".format(it) } ?: "—"))
+            addView(miniStat("${settings.currencySymbol}/h",
                 if (hours != null && hours > 0) money((gross / hours).toInt()) else "—"))
-            addView(miniStat("Offers", offers.toString()))
+            addView(miniStat(IdiomaApp.texto("Ofertas", "Ofertas", "Offers"), offers.toString()))
         })
         card.addView(pad)
         return card
@@ -270,7 +282,11 @@ class DashboardScreen(
             setPadding(dp(ctx, 18f), dp(ctx, 16f), dp(ctx, 18f), dp(ctx, 16f))
         }
         pad.addView(TextView(ctx).apply {
-            text = if (period == 0) "NET THIS WEEK" else "NET THIS MONTH"
+            text = if (period == 0) {
+                IdiomaApp.texto("LÍQUIDO ESTA SEMANA", "NETO ESTA SEMANA", "NET THIS WEEK")
+            } else {
+                IdiomaApp.texto("LÍQUIDO ESTE MÊS", "NETO ESTE MES", "NET THIS MONTH")
+            }
             textSize = Ios.T_CAPTION; setTextColor(p.label2); letterSpacing = 0.08f
         })
         pad.addView(LinearLayout(ctx).apply {
@@ -303,8 +319,8 @@ class DashboardScreen(
         })
         pad.addView(TextView(ctx).apply {
             text = buildString {
-                append("${money(a.gross)} earned · ${money(a.spent)} spent")
-                if (a.tips > 0) append(" · ${money(a.tips)} tips")
+                append("${money(a.gross)} ${IdiomaApp.texto("ganhos", "ganados", "earned")} · ${money(a.spent)} ${IdiomaApp.texto("gastos", "gastados", "spent")}")
+                if (a.tips > 0) append(" · ${money(a.tips)} ${IdiomaApp.texto("gorjetas", "propinas", "tips")}")
             }
             textSize = Ios.T_SUBHEAD; setTextColor(p.label2)
             setPadding(0, dp(ctx, 6f), 0, 0)
@@ -336,11 +352,10 @@ class DashboardScreen(
         card.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(ctx, 12f), dp(ctx, 6f), dp(ctx, 12f), dp(ctx, 6f))
-            addView(stat("${settings.currencySymbol} / hour", perHr))
+            addView(stat("${settings.currencySymbol} / ${IdiomaApp.texto("hora", "hora", "hour")}", perHr))
             addView(stat("${settings.currencySymbol} / ${if (isKm()) "km" else "mi"}", perD))
-            addView(stat("Distance", dist(a.km)))
-            addView(stat(if (a.jobs >= 0) "Jobs" else "Hours",
-                if (a.jobs >= 0) a.jobs.toString() else "%.1f".format(a.hours)))
+            addView(stat(IdiomaApp.texto("Distância", "Distancia", "Distance"), dist(a.km)))
+            addView(stat(IdiomaApp.texto("Corridas", "Viajes", "Jobs"), a.jobs.toString()))
         })
         return card
     }
@@ -357,10 +372,10 @@ class DashboardScreen(
         }
         if (byKey.isEmpty()) return null
         val names = mapOf(
-            "uber" to "Uber", "lyft" to "Lyft", "doordash" to "DoorDash",
+            "uber" to "Uber", "99" to "99", "lyft" to "Lyft", "doordash" to "DoorDash",
             "instacart" to "Instacart", "amazon-flex" to "Amazon Flex",
             "spark" to "Spark", "wolt" to "Wolt", "foodora" to "foodora",
-            "other" to "Other",
+            "other" to IdiomaApp.texto("Outros", "Otros", "Other"),
         )
         val card = Sections.card(ctx, p)
         val max = byKey.values.maxOf { it.gross }.coerceAtLeast(1)
@@ -377,8 +392,12 @@ class DashboardScreen(
                         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     })
                     addView(TextView(ctx).apply {
-                        text = money(pl.gross) +
-                            " · ${pl.jobs} job${if (pl.jobs == 1) "" else "s"}"
+                        val sufixo = if (pl.jobs == 1) {
+                            IdiomaApp.texto("corrida", "viaje", "job")
+                        } else {
+                            IdiomaApp.texto("corridas", "viajes", "jobs")
+                        }
+                        text = money(pl.gross) + " · ${pl.jobs} $sufixo"
                         textSize = Ios.T_SUBHEAD; setTextColor(p.label2)
                     })
                 })
@@ -396,7 +415,11 @@ class DashboardScreen(
         val card = Sections.card(ctx, p)
         val vals = FloatArray(7)
         db.dailyGross(7).copyInto(vals)
-        val labels = arrayOf("S", "M", "T", "W", "T", "F", "S")
+        val labels = when (IdiomaApp.idiomaAtual) {
+            br.com.kiastech.rotasegura.nucleo.IdiomaSuportado.PT_BR -> arrayOf("D", "S", "T", "Q", "Q", "S", "S")
+            br.com.kiastech.rotasegura.nucleo.IdiomaSuportado.ES_ES -> arrayOf("D", "L", "M", "X", "J", "V", "S")
+            br.com.kiastech.rotasegura.nucleo.IdiomaSuportado.EN_US -> arrayOf("S", "M", "T", "W", "T", "F", "S")
+        }
         val dow = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1 // 0=Sun
         val ordered = Array(7) { labels[(dow - 6 + it + 7) % 7] }
         card.addView(WeekBars(ctx, p, vals, ordered).apply {
@@ -413,8 +436,12 @@ class DashboardScreen(
         val card = Sections.card(ctx, p)
         val on = OverlayController.isServiceEnabled(ctx)
         card.addView(Sections.row(ctx, p,
-            title = "Offer Assistant",
-            subtitle = if (on) "Watching your driver apps for offers" else "Off — offers won't be scored",
+            title = IdiomaApp.texto("Assistente de Ofertas", "Asistente de Ofertas", "Offer Assistant"),
+            subtitle = if (on) {
+                IdiomaApp.texto("Monitorando seus apps de corrida", "Monitoreando tus apps de viaje", "Watching your driver apps for offers")
+            } else {
+                IdiomaApp.texto("Desligado — ofertas não serão avaliadas", "Desactivado — las ofertas no se evaluarán", "Off — offers won't be scored")
+            },
             value = null,
             iconGlyph = "bolt",
             iconTint = if (on) p.green else p.gray,
@@ -422,8 +449,8 @@ class DashboardScreen(
         if (!on) {
             card.addView(Sections.separator(ctx, p))
             card.addView(Sections.row(ctx, p,
-                title = "Enable in Settings",
-                subtitle = "Takes 10 seconds — Android accessibility settings",
+                title = IdiomaApp.texto("Ativar nas Configurações", "Activar en Ajustes", "Enable in Settings"),
+                subtitle = IdiomaApp.texto("Leva 10 segundos — acessibilidade do Android", "Toma 10 segundos — accesibilidad de Android", "Takes 10 seconds — Android accessibility settings"),
                 chevron = true,
                 iconGlyph = "slider", iconTint = p.tint,
             ) {
@@ -438,7 +465,7 @@ class DashboardScreen(
         val recent = db.all(5)
         if (recent.isEmpty()) {
             card.addView(TextView(ctx).apply {
-                text = "Nothing logged yet — use the Track tab."
+                text = IdiomaApp.texto("Nenhum registro ainda — use a aba Registrar.", "Sin registros aún — usa la pestaña Registro.", "Nothing logged yet — use the Track tab.")
                 textSize = Ios.T_SUBHEAD; setTextColor(p.label2)
                 setPadding(dp(ctx, 18f), dp(ctx, 14f), dp(ctx, 18f), dp(ctx, 14f))
             })
@@ -453,13 +480,13 @@ class DashboardScreen(
 
     private fun recordRow(r: LocalDb.Row): View {
         val (glyph, tint, label, amount) = when (r.type) {
-            "earning" -> Quad("bolt", p.green, "Earning", "+${money(r.payload.optInt("amountCents"))}")
-            "expense" -> Quad("tag", p.red, "Expense", "-${money(r.payload.optInt("amountCents"))}")
-            else -> Quad("speed", p.tint, "Mileage", dist(r.payload.optDouble("distanceKm")))
+            "earning" -> Quad("bolt", p.green, IdiomaApp.texto("Ganho", "Ingreso", "Earning"), "+${money(r.payload.optInt("amountCents"))}")
+            "expense" -> Quad("tag", p.red, IdiomaApp.texto("Gasto", "Gasto", "Expense"), "-${money(r.payload.optInt("amountCents"))}")
+            else -> Quad("speed", p.tint, IdiomaApp.texto("Km", "Distancia", "Mileage"), dist(r.payload.optDouble("distanceKm")))
         }
         return Sections.row(ctx, p,
             title = label,
-            subtitle = SimpleDateFormat("h:mm a", Locale.US).format(Date(r.createdAt)),
+            subtitle = IdiomaApp.formatarData(r.createdAt, "HH:mm", "HH:mm", "h:mm a"),
             value = amount,
             iconGlyph = glyph, iconTint = tint,
         )

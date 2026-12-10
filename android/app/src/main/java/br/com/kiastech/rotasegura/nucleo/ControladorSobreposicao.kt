@@ -47,12 +47,17 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
         val moeda = oferta.simboloMoeda
 
         val (corFundoBadge, textoBadge) = when {
-            avaliada.temRiscoCritico -> Color.parseColor("#B91C1C") to "ÁREA DE RISCO CRÍTICA"
-            avaliada.veredito == VereditoRota.VERDE -> Color.parseColor("#16915A") to "CORRIDA LUCRATIVA"
+            avaliada.temRiscoCritico -> Color.parseColor("#B91C1C") to
+                IdiomaApp.texto("ÁREA DE RISCO CRÍTICA", "ZONA DE RIESGO CRÍTICA", "CRITICAL RISK ZONE")
+            avaliada.veredito == VereditoRota.VERDE -> Color.parseColor("#16915A") to
+                IdiomaApp.texto("CORRIDA LUCRATIVA", "VIAJE RENTABLE", "GOOD OFFER")
             avaliada.veredito == VereditoRota.AMARELO && avaliada.temRiscoAtencao ->
-                Color.parseColor("#B07A0D") to "ATENÇÃO: ÁREA DE RISCO"
-            avaliada.veredito == VereditoRota.AMARELO -> Color.parseColor("#B07A0D") to "MARGEM LIMITE"
-            else -> Color.parseColor("#D2432E") to "PREJUÍZO / RECUSAR"
+                Color.parseColor("#B07A0D") to
+                    IdiomaApp.texto("ATENÇÃO: ÁREA DE RISCO", "ATENCIÓN: ZONA DE RIESGO", "CAUTION: RISK ZONE")
+            avaliada.veredito == VereditoRota.AMARELO -> Color.parseColor("#B07A0D") to
+                IdiomaApp.texto("MARGEM LIMITE", "MARGEN LÍMITE", "BORDERLINE")
+            else -> Color.parseColor("#D2432E") to
+                IdiomaApp.texto("PREJUÍZO / RECUSAR", "PÉRDIDA / RECHAZAR", "SKIP IT")
         }
 
         val densidade = servico.resources.displayMetrics.density
@@ -78,7 +83,11 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
         }
 
         val titulo = TextView(servico).apply {
-            val prefixoReserva = if (oferta.ehReserva) "AGENDADA · " else ""
+            val prefixoReserva = if (oferta.ehReserva) {
+                IdiomaApp.texto("AGENDADA · ", "PROGRAMADA · ", "RESERVED · ")
+            } else {
+                ""
+            }
             text = "$prefixoReserva$textoBadge  ·  ${formatarMoeda(oferta.valorBrutoCentavos, moeda)}"
             setTextColor(Color.WHITE)
             textSize = 14.5f
@@ -94,7 +103,8 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
         if (avaliada.riscosDetectados.isNotEmpty()) {
             val nomesRisco = avaliada.riscosDetectados.joinToString(", ") { it.zona.termoOuNome }
             val alertaRisco = TextView(servico).apply {
-                text = "ALERTA DE SEGURANÇA: $nomesRisco"
+                val prefAlerta = IdiomaApp.texto("ALERTA DE SEGURANÇA", "ALERTA DE SEGURIDAD", "SAFETY ALERT")
+                text = "$prefAlerta: $nomesRisco"
                 setTextColor(Color.parseColor("#FFE4E6"))
                 textSize = 12.5f
                 setTypeface(typeface, Typeface.BOLD)
@@ -104,9 +114,10 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
         }
 
         val detalhes = buildString {
-            append("Líquido: ${formatarMoeda(avaliada.lucroLiquidoCentavos, moeda)}")
+            append("${IdiomaApp.texto("Líquido", "Neto", "Net")}: ${formatarMoeda(avaliada.lucroLiquidoCentavos, moeda)}")
             if (avaliada.custoCombustivelCentavos > 0) {
-                append(" (comb. -${formatarMoeda(avaliada.custoCombustivelCentavos, moeda)})")
+                val comb = IdiomaApp.texto("comb.", "comb.", "fuel")
+                append(" ($comb -${formatarMoeda(avaliada.custoCombustivelCentavos, moeda)})")
             }
             append("\n")
             val partes = mutableListOf<String>()
@@ -123,7 +134,9 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
             append(partes.joinToString(" · "))
 
             val motivosFinanceiros = avaliada.motivos.filterNot {
-                it.startsWith("ÁREA DE RISCO") || it.startsWith("ATENÇÃO NA ROTA")
+                it.startsWith("ÁREA DE RISCO") || it.startsWith("ATENÇÃO NA ROTA") ||
+                    it.startsWith("ZONA DE RIESGO") || it.startsWith("ATENCIÓN EN LA RUTA") ||
+                    it.startsWith("CRITICAL RISK") || it.startsWith("ROUTE CAUTION")
             }
             if (motivosFinanceiros.isNotEmpty()) {
                 append("\n${motivosFinanceiros.joinToString(" · ")}")
@@ -156,11 +169,11 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
                 setOnClickListener { aoAgir(acao) }
             }
             oferta.noRecusar?.let {
-                linhaBotoes.addView(botao("Recusar", Color.parseColor("#4A5260"), AcaoOverlay.RECUSAR))
+                linhaBotoes.addView(botao(IdiomaApp.texto("Recusar", "Rechazar", "Decline"), Color.parseColor("#4A5260"), AcaoOverlay.RECUSAR))
             }
             if (oferta.noAceitar != null && !avaliada.temRiscoCritico) {
                 linhaBotoes.addView(
-                    botao("Aceitar", Color.parseColor("#0B8A80"), AcaoOverlay.ACEITAR),
+                    botao(IdiomaApp.texto("Aceitar", "Aceptar", "Accept"), Color.parseColor("#0B8A80"), AcaoOverlay.ACEITAR),
                     LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -173,7 +186,11 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
         if (oferta.expiraEmSegundos != null) {
             if (segundosAceiteAuto <= 0) {
                 textoExpiracao = TextView(servico).apply {
-                    text = "Expira em ${oferta.expiraEmSegundos}s"
+                    text = IdiomaApp.texto(
+                        "Expira em ${oferta.expiraEmSegundos}s",
+                        "Expira en ${oferta.expiraEmSegundos}s",
+                        "Expires in ${oferta.expiraEmSegundos}s",
+                    )
                     setTextColor(Color.parseColor("#9CA3AF"))
                     textSize = 12f
                     setPadding(0, 8.dp(), 0, 0)
@@ -185,7 +202,11 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
 
         if (segundosAceiteAuto > 0 && !avaliada.temRiscoCritico) {
             textoContagem = TextView(servico).apply {
-                text = "Aceite automático em ${segundosAceiteAuto}s · toque para cancelar"
+                text = IdiomaApp.texto(
+                    "Aceite automático em ${segundosAceiteAuto}s · toque para cancelar",
+                    "Aceptación auto en ${segundosAceiteAuto}s · toca para cancelar",
+                    "Auto-accepting in ${segundosAceiteAuto}s · tap to cancel",
+                )
                 setTextColor(Color.parseColor("#8BC5FF"))
                 textSize = 12.5f
                 setTypeface(typeface, Typeface.BOLD)
@@ -223,7 +244,11 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
     }
 
     fun atualizarContagemAceite(segundosRestantes: Int) {
-        textoContagem?.text = "Aceite automático em ${segundosRestantes}s · toque para cancelar"
+        textoContagem?.text = IdiomaApp.texto(
+            "Aceite automático em ${segundosRestantes}s · toque para cancelar",
+            "Aceptación auto en ${segundosRestantes}s · toca para cancelar",
+            "Auto-accepting in ${segundosRestantes}s · tap to cancel",
+        )
     }
 
     fun ocultar() {
@@ -250,7 +275,11 @@ class ControladorSobreposicao(private val servico: AccessibilityService) {
                     aoExpirar()
                     return
                 }
-                textoExpiracao?.text = "Expira em ${restante}s"
+                textoExpiracao?.text = IdiomaApp.texto(
+                    "Expira em ${restante}s",
+                    "Expira en ${restante}s",
+                    "Expires in ${restante}s",
+                )
                 manipulador.postDelayed(this, 1000)
             }
         }

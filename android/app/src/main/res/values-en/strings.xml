@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rota Segura</string>
+    <string name="service_label">Rota Segura — Ride Assistant</string>
+    <string name="service_description">Reads offer cards shown by configured driver apps (Uber and 99), calculates net profit after fuel cost, and immediately alerts on locally saved risk zones. All processing stays on-device.</string>
+    <string name="service_summary">Analyzes trip profitability and risk zones in real time</string>
+</resources>

@@ -9,9 +9,9 @@ enum class TipoCorrespondencia {
     ;
 
     fun rotulo(): String = when (this) {
-        RUA_EXATA -> "Rua exata"
-        BAIRRO -> "Bairro"
-        PALAVRA_CHAVE -> "Palavra-chave"
+        RUA_EXATA -> IdiomaApp.texto("Rua exata", "Calle exacta", "Exact street")
+        BAIRRO -> IdiomaApp.texto("Bairro", "Barrio", "Neighborhood")
+        PALAVRA_CHAVE -> IdiomaApp.texto("Palavra-chave", "Palabra clave", "Keyword")
     }
 
     companion object {
@@ -26,8 +26,8 @@ enum class NivelRisco(val codigo: Int) {
     ;
 
     fun rotulo(): String = when (this) {
-        ATENCAO -> "Atenção (Amarelo)"
-        EVITAR_CRITICO -> "Evitar — Crítico (Vermelho)"
+        ATENCAO -> IdiomaApp.texto("Atenção (Amarelo)", "Atención (Amarillo)", "Caution (Yellow)")
+        EVITAR_CRITICO -> IdiomaApp.texto("Evitar — Crítico (Vermelho)", "Evitar — Crítico (Rojo)", "Avoid — Critical (Red)")
     }
 
     companion object {

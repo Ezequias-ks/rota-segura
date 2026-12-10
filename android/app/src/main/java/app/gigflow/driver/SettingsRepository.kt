@@ -3,6 +3,7 @@ package app.gigflow.driver
 import android.content.Context
 import android.content.SharedPreferences
 import br.com.kiastech.rotasegura.nucleo.BancoLocal
+import br.com.kiastech.rotasegura.nucleo.IdiomaSuportado
 import br.com.kiastech.rotasegura.nucleo.ParametrosAvaliacao
 import org.json.JSONObject
 
@@ -10,6 +11,10 @@ class SettingsRepository(context: Context) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("gigflow_prefs", Context.MODE_PRIVATE)
+
+    var codigoIdioma: String
+        get() = IdiomaSuportado.deCodigo(prefs.getString("codigo_idioma", IdiomaSuportado.PT_BR.codigo)).codigo
+        set(v) = prefs.edit().putString("codigo_idioma", IdiomaSuportado.deCodigo(v).codigo).apply()
 
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", true)

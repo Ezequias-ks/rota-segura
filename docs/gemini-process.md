@@ -68,7 +68,8 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 - Criado `MotorRegras.kt` com desconto real de combustível (`km/L` e `R$/L`) e **prioridade máxima de área de risco** sobre qualquer métrica financeira.
 - Criado `ControladorSobreposicao.kt` com card flutuante não bloqueante (`WindowManager`), exibição de lucro líquido + custo de combustível, aviso de área de risco e alerta crítico sonoro/vibratório (`ToneGenerator` + `Vibrator`).
 - Integrado o pipeline em `GigFlowAccessibilityService.kt` (incluindo trava de segurança impedindo `autoAccept` quando há risco crítico e dois cenários de simulação em `testOffer`), ajustados padrões BR (`BRL`, `KM`) em `SettingsRepository.kt`, adicionadas telas de configuração de **Veículo/Combustível**, **Áreas de Risco** e botões de teste em `AssistScreen.kt`, e atualizado `applicationId` para `br.com.kiastech.rotasegura` com permissões e `<queries>` brasileiros em `AndroidManifest.xml`, `strings.xml` e `build.gradle.kts`.
-- Criado workflow `.github/workflows/android-apk.yml` (JDK 17 + Android SDK + Gradle 9.1.0) para gerar `app-debug.apk` automaticamente via GitHub Actions.
+- Criado workflow `.github/workflows/android-apk.yml` (JDK 17 + `sdkmanager` nativo do runner + Gradle 9.1.0) para gerar `app-debug.apk` automaticamente via GitHub Actions.
+- Implementado sistema de internacionalização (`IdiomaApp.kt`, `SettingsRepository.codigoIdioma`, `res/values-es/strings.xml`, `res/values-en/strings.xml`) com suporte a **`pt-BR` (padrão)**, **`es-ES`** e **`en-US`**, seletor de idioma em **Assistente → Preferências**, tradução de todas as 5 abas, card flutuante (`ControladorSobreposicao.kt`) e alertas por voz (`TextToSpeech`).
 
 ### Etapa 4 — Backend REST & Painel (`backend/` — Laravel 13.x + PHP 8.4 + MySQL Hostinger) [Próxima]
 - Inicializar projeto Laravel 13.x com Laravel Sanctum (Bearer para mobile, sessão para painel admin).
@@ -90,6 +91,6 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 | Item | Status | Observação |
 | :--- | :--- | :--- |
 | `packageName` oficial do app **GO** | Pendente | Necessário para incluir em `accessibility_service_config.xml`, `strings.xml` e `AndroidManifest.xml` |
-| Validação do build APK no GitHub Actions | Pendente | Necessário `git push` para `main` e execução do workflow `Build Android MVP (APK)` |
+| Validação do build APK no GitHub Actions | Concluído (v1) / Reexecutando (i18n) | Novo push em `main` gera `app-debug.apk` atualizado com `pt-BR`, `es-ES` e `en-US` |
 | Próxima frente (Etapa 4 Backend vs. Etapa 5 iOS) | Aguardando decisão | Será enviado o diff completo antes de qualquer aplicação |
 | PHP local (`8.2.33` vs. `8.4`) | Atenção | Para rodar Laravel 13 localmente será necessário PHP 8.4 |

@@ -89,7 +89,10 @@ rota-segura/
 
 ## Status Atual do Projeto
 
-- **Concluído:** Fundação do repositório (`LICENSE` MIT, `.gitignore`), importação da base `GigFlow` para `android/`, núcleo MVP Android Offline-First (`NormalizadorTexto.kt`, `BancoLocal.kt`, `AnalisadorOferta.kt`, `MotorRegras.kt`, `ControladorSobreposicao.kt`), suporte multi-idioma (`pt-BR` padrão, `es-ES`, `en-US`) e workflow GitHub Actions (`.github/workflows/android-apk.yml`) gerando `app-debug.apk` com sucesso.
-- **Em andamento:** Testes do MVP Android em dispositivo real.
-- **Próximas frentes:** Ajustes pós-teste (se necessário), Backend REST em Laravel 13.x (`backend/`) e módulo iOS (`ios/`).
-- **Acompanhamento:** Consulte [docs/gemini-process.md](docs/gemini-process.md) para o histórico detalhado de decisões, diffs propostos e próximos passos.
+- **Concluído (Versão Completa Multiplataforma):**
+  - **Android (`android/`):** Núcleo Offline-First (`NormalizadorTexto.kt`, `BancoLocal.kt` v2, `AnalisadorOferta.kt`, `MotorRegras.kt`, `ControladorSobreposicao.kt`), suporte multi-idioma (`pt-BR`, `es-ES`, `en-US`), fluxo completo de entrada e saída (`TelaAutenticacao.kt` Login/Cadastro/Modo Offline, `TelaBoasVindas.kt` Onboarding, `SessaoUsuario.kt`, `ClienteApiRotaSegura.kt` sincronização bidirecional + alertas comunitários, encerramento de turno operacional e logout seguro), testes unitários JUnit e CI em `.github/workflows/android-apk.yml`.
+  - **Backend REST & Painel Admin (`backend/`):** API Laravel 13.x (PHP 8.4 + MySQL Hostinger) com autenticação Sanctum (`cadastro`, `login`, `logout`, `perfil`, `excluir conta`), sincronização bidirecional (`GET/POST /api/v1/sincronizacao`), relatos comunitários (`/api/v1/comunidade/relatos`), comando agendado `rotasegura:expirar-planos`, Painel Administrativo Web Kias Tech (`/admin`), testes Feature e CI em `.github/workflows/backend-tests.yml`.
+  - **iOS (`ios/`):** Pacote `RotaSeguraCore` (Swift 5.9 com paridade exata de regras e testes `XCTest` + CI em `.github/workflows/ios-swift-tests.yml`) e app SwiftUI (`RotaSeguraApp`) com Login/Cadastro/Offline, Onboarding, OCR local via *Apple Vision* (`LeitorTelaVision.swift`), Atalhos/*Back Tap* (`AtalhoAnaliseIntent.swift`), Geofencing (`GerenciadorCercasRisco.swift`), SQLite3 local e Logout seguro.
+  - **Documentação e Conformidade (`docs/`):** Política LGPD e declaração para lojas em [docs/conformidade-lojas-lgpd.md](docs/conformidade-lojas-lgpd.md) e guia de execução manual em [docs/minhas-tarefas-passo-a-passo.md](docs/minhas-tarefas-passo-a-passo.md).
+- **Próximas ações manuais do responsável:** Seguir o passo a passo em [docs/minhas-tarefas-passo-a-passo.md](docs/minhas-tarefas-passo-a-passo.md) (subir `backend/` na Hostinger, descobrir o `packageName` oficial do app GO, testar o fluxo completo no aparelho e assinar para as lojas).
+- **Acompanhamento:** Consulte [docs/gemini-process.md](docs/gemini-process.md) para o histórico detalhado de decisões e entregas.

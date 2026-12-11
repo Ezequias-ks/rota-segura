@@ -14,7 +14,7 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
 
     companion object {
         private const val NOME_BANCO = "rota_segura.db"
-        private const val VERSAO_BANCO = 1
+        private const val VERSAO_BANCO = 2
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -30,11 +30,12 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
                 cidade_uf TEXT NOT NULL DEFAULT '',
                 ativo INTEGER NOT NULL DEFAULT 1,
                 atualizado_em INTEGER NOT NULL,
-                sincronizado INTEGER NOT NULL DEFAULT 0
+                sincronizado INTEGER NOT NULL DEFAULT 0,
+                excluida INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent(),
         )
-        db.execSQL("CREATE INDEX idx_zonas_risco_norm ON zonas_risco(ativo, texto_normalizado)")
+        db.execSQL("CREATE INDEX idx_zonas_risco_norm ON zonas_risco(ativo, excluida, texto_normalizado)")
 
         db.execSQL(
             """
@@ -65,7 +66,11 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
     }
 
     override fun onUpgrade(db: SQLiteDatabase, versaoAntiga: Int, versaoNova: Int) {
-        // Sem migrações pendentes na versão 1.
+        if (versaoAntiga < 2) {
+            db.execSQL("ALTER TABLE zonas_risco ADD COLUMN excluida INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("DROP INDEX IF EXISTS idx_zonas_risco_norm")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_zonas_risco_norm ON zonas_risco(ativo, excluida, texto_normalizado)")
+        }
     }
 
     private fun inserirDadosIniciais(db: SQLiteDatabase) {
@@ -100,13 +105,20 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
     // ---- Zonas de Risco ----
 
     fun listarZonasRisco(apenasAtivas: Boolean = false): List<ZonaRisco> {
-        val filtro = if (apenasAtivas) "WHERE ativo = 1" else ""
+        val filtro = if (apenasAtivas) "WHERE excluida = 0 AND ativo = 1" else "WHERE excluida = 0"
+        return consultarZonas(filtro)
+    }
+
+    fun listarZonasPendentesSincronizacao(): List<ZonaRisco> =
+        consultarZonas("WHERE sincronizado = 0")
+
+    private fun consultarZonas(clausulaWhere: String): List<ZonaRisco> {
         val sql = """
             SELECT id, uuid_zona_local, termo_ou_nome, texto_normalizado,
                    tipo_correspondencia, nivel_risco, cidade_uf, ativo,
-                   atualizado_em, sincronizado
+                   atualizado_em, sincronizado, excluida
             FROM zonas_risco
-            $filtro
+            $clausulaWhere
             ORDER BY nivel_risco DESC, termo_ou_nome ASC
         """.trimIndent()
 
@@ -125,6 +137,7 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
                         ativo = cursor.getInt(7) == 1,
                         atualizadoEm = cursor.getLong(8),
                         sincronizado = cursor.getInt(9) == 1,
+                        excluida = cursor.getInt(10) == 1,
                     ),
                 )
             }
@@ -152,6 +165,7 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
             put("ativo", 1)
             put("atualizado_em", agora)
             put("sincronizado", 0)
+            put("excluida", 0)
         }
         val id = writableDatabase.insertOrThrow("zonas_risco", null, cv)
         return ZonaRisco(
@@ -165,7 +179,24 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
             ativo = true,
             atualizadoEm = agora,
             sincronizado = false,
+            excluida = false,
         )
+    }
+
+    fun importarRelatoComunidade(relato: RelatoComunidade): Boolean {
+        val jaExiste = readableDatabase.rawQuery(
+            "SELECT 1 FROM zonas_risco WHERE excluida = 0 AND texto_normalizado = ? LIMIT 1",
+            arrayOf(relato.textoNormalizado),
+        ).use { it.moveToFirst() }
+        if (jaExiste) return false
+
+        inserirZonaRisco(
+            termoOuNome = relato.bairroOuRua,
+            tipoCorrespondencia = TipoCorrespondencia.BAIRRO,
+            nivelRisco = relato.nivelRisco,
+            cidadeUf = relato.cidadeUf,
+        )
+        return true
     }
 
     fun alternarAtivoZonaRisco(id: Long, ativo: Boolean) {
@@ -178,7 +209,97 @@ class BancoLocal(contexto: Context) : SQLiteOpenHelper(contexto, NOME_BANCO, nul
     }
 
     fun excluirZonaRisco(id: Long) {
-        writableDatabase.delete("zonas_risco", "id = ?", arrayOf(id.toString()))
+        val cv = ContentValues().apply {
+            put("ativo", 0)
+            put("excluida", 1)
+            put("atualizado_em", System.currentTimeMillis())
+            put("sincronizado", 0)
+        }
+        writableDatabase.update("zonas_risco", cv, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun aplicarSincronizacaoServidor(
+        zonasServidor: List<ZonaRisco>,
+        configServidor: ConfiguracaoCombustivelVeiculo?,
+    ) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (zona in zonasServidor) {
+                var atualLocalMs = -1L
+                db.rawQuery(
+                    "SELECT atualizado_em FROM zonas_risco WHERE uuid_zona_local = ? LIMIT 1",
+                    arrayOf(zona.uuidZonaLocal),
+                ).use { c ->
+                    if (c.moveToFirst()) atualLocalMs = c.getLong(0)
+                }
+
+                if (atualLocalMs > zona.atualizadoEm) {
+                    continue
+                }
+
+                if (zona.excluida) {
+                    db.delete("zonas_risco", "uuid_zona_local = ?", arrayOf(zona.uuidZonaLocal))
+                } else {
+                    val cv = ContentValues().apply {
+                        put("uuid_zona_local", zona.uuidZonaLocal)
+                        put("termo_ou_nome", zona.termoOuNome)
+                        put("texto_normalizado", NormalizadorTexto.normalizar(zona.termoOuNome))
+                        put("tipo_correspondencia", zona.tipoCorrespondencia.name)
+                        put("nivel_risco", zona.nivelRisco.codigo)
+                        put("cidade_uf", zona.cidadeUf)
+                        put("ativo", if (zona.ativo) 1 else 0)
+                        put("atualizado_em", zona.atualizadoEm)
+                        put("sincronizado", 1)
+                        put("excluida", 0)
+                    }
+                    if (atualLocalMs >= 0L) {
+                        db.update("zonas_risco", cv, "uuid_zona_local = ?", arrayOf(zona.uuidZonaLocal))
+                    } else {
+                        db.insertWithOnConflict("zonas_risco", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                    }
+                }
+            }
+
+            db.delete("zonas_risco", "excluida = 1", null)
+
+            if (configServidor != null) {
+                val configLocal = obterConfiguracaoVeiculo()
+                if (configServidor.atualizadoEm >= configLocal.atualizadoEm) {
+                    val cv = ContentValues().apply {
+                        put("id", 1L)
+                        put("preco_combustivel_centavos", configServidor.precoCombustivelCentavos.coerceAtLeast(0))
+                        put("consumo_km_por_litro", configServidor.consumoKmPorLitro.coerceAtLeast(1.0))
+                        put("minimo_liquido_por_km_centavos", configServidor.minimoLiquidoPorKmCentavos.coerceAtLeast(0))
+                        put("minimo_liquido_por_hora_centavos", configServidor.minimoLiquidoPorHoraCentavos.coerceAtLeast(0))
+                        put("atualizado_em", configServidor.atualizadoEm)
+                        put("sincronizado", 1)
+                    }
+                    db.insertWithOnConflict(
+                        "configuracao_combustivel_veiculo",
+                        null,
+                        cv,
+                        SQLiteDatabase.CONFLICT_REPLACE,
+                    )
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun limparDadosUsuario() {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("zonas_risco", null, null)
+            db.delete("configuracao_combustivel_veiculo", null, null)
+            inserirDadosIniciais(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     // ---- Configuração de Combustível e Metas ----

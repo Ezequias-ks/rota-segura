@@ -1,0 +1,39 @@
+# Padronização de finais de linha (LF) para compatibilidade Android, Laravel, iOS e CI Linux/macOS
+* text=auto eol=lf
+
+# Código-fonte e configuração
+*.kt text eol=lf
+*.kts text eol=lf
+*.java text eol=lf
+*.xml text eol=lf
+*.php text eol=lf
+*.blade.php text eol=lf
+*.swift text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.properties text eol=lf
+*.pro text eol=lf
+*.plist text eol=lf
+*.htaccess text eol=lf
+artisan text eol=lf
+
+# Scripts Windows
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.jar binary
+*.apk binary
+*.aab binary
+*.jks binary
+*.keystore binary
+*.zip binary

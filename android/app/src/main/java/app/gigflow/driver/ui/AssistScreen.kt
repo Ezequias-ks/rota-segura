@@ -15,10 +15,14 @@ import app.gigflow.driver.ui.Ios.dp
 import app.gigflow.driver.ui.Ios.haptic
 import app.gigflow.driver.ui.Ios.pressable
 import br.com.kiastech.rotasegura.nucleo.BancoLocal
+import br.com.kiastech.rotasegura.nucleo.ClienteApiRotaSegura
 import br.com.kiastech.rotasegura.nucleo.ConfiguracaoCombustivelVeiculo
+import br.com.kiastech.rotasegura.nucleo.EstadoSessao
 import br.com.kiastech.rotasegura.nucleo.IdiomaApp
 import br.com.kiastech.rotasegura.nucleo.IdiomaSuportado
 import br.com.kiastech.rotasegura.nucleo.NivelRisco
+import br.com.kiastech.rotasegura.nucleo.RelatoComunidade
+import br.com.kiastech.rotasegura.nucleo.SessaoUsuario
 import br.com.kiastech.rotasegura.nucleo.TipoCorrespondencia
 import br.com.kiastech.rotasegura.nucleo.ZonaRisco
 
@@ -28,6 +32,7 @@ class AssistScreen(
     private val p: Palette,
     private val settings: SettingsRepository,
     private val db: LocalDb,
+    private val aoSolicitarLoginOuLogout: () -> Unit = {},
 ) {
     val screen = Screen(ctx, p, IdiomaApp.texto("Assistente", "Asistente", "Assistant"))
     private val ctx: Context = ctx
@@ -41,6 +46,9 @@ class AssistScreen(
         screen.column.removeAllViews()
         val c = screen.column
 
+        c.addView(Sections.header(ctx, p, IdiomaApp.texto("Conta e Fluxo de Trabalho", "Cuenta y Flujo de Trabajo", "Account & Workflow")))
+        c.addView(cartaoContaSessao())
+        c.addView(gap(10f))
         c.addView(statusCard())
         c.addView(gap(10f))
         c.addView(setupCard())
@@ -1144,6 +1152,286 @@ class AssistScreen(
             iconGlyph = "doc", iconTint = p.gray,
         ))
         return card
+    }
+
+    private fun cartaoContaSessao(): View {
+        val card = Sections.card(ctx, p)
+        val sessao = SessaoUsuario.obter(ctx)
+
+        if (sessao.estado == EstadoSessao.AUTENTICADO) {
+            val planoBadge = when (sessao.statusPlano) {
+                "PRO_ATIVO" -> "PRO"
+                "EXPIRADO" -> IdiomaApp.texto("Expirado", "Expirado", "Expired")
+                else -> IdiomaApp.texto("Gratuito", "Gratis", "Free")
+            }
+            val subtituloPerfil = buildString {
+                append(sessao.email)
+                if (sessao.cidadeUfPadrao.isNotBlank()) append(" · ${sessao.cidadeUfPadrao}")
+            }
+            card.addView(Sections.row(
+                ctx, p,
+                title = sessao.nome.ifBlank { IdiomaApp.texto("Motorista conectado", "Conductor conectado", "Signed-in driver") },
+                subtitle = subtituloPerfil,
+                value = planoBadge,
+                iconGlyph = "person",
+                iconTint = if (sessao.planoProAtivo) p.green else p.tint,
+            ))
+            card.addView(Sections.separator(ctx, p))
+
+            val ultimaSincTexto = if (sessao.ultimaSincronizacaoMs > 0L) {
+                "${IdiomaApp.texto("Última sinc.", "Última sinc.", "Last sync")}: ${ago(sessao.ultimaSincronizacaoMs)}"
+            } else {
+                IdiomaApp.texto("Backup bidirecional de zonas e veículo", "Copia de seguridad de zonas y vehículo", "Two-way backup of zones & vehicle")
+            }
+            card.addView(Sections.row(
+                ctx, p,
+                title = IdiomaApp.texto("Sincronizar agora", "Sincronizar ahora", "Sync now"),
+                subtitle = ultimaSincTexto,
+                iconGlyph = "globe",
+                iconTint = p.tint,
+                chevron = true,
+            ) {
+                Toast.makeText(ctx, IdiomaApp.texto("Sincronizando…", "Sincronizando…", "Syncing…"), Toast.LENGTH_SHORT).show()
+                ClienteApiRotaSegura.sincronizar(ctx, bancoLocal) { res ->
+                    Toast.makeText(
+                        ctx,
+                        if (res.sucesso) IdiomaApp.texto("Sincronização concluída!", "¡Sincronización completa!", "Sync complete!") else res.mensagem,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    refresh()
+                }
+            })
+            card.addView(Sections.separator(ctx, p))
+
+            card.addView(Sections.row(
+                ctx, p,
+                title = IdiomaApp.texto("Alertas da comunidade", "Alertas de la comunidad", "Community alerts"),
+                subtitle = IdiomaApp.texto("Consultar áreas verificadas ou enviar relato", "Consultar zonas verificadas o enviar reporte", "Browse verified areas or report a hazard"),
+                iconGlyph = "mappin",
+                iconTint = p.orange,
+                chevron = true,
+            ) { abrirModalComunidade(sessao.cidadeUfPadrao) })
+            card.addView(Sections.separator(ctx, p))
+        } else {
+            card.addView(Sections.row(
+                ctx, p,
+                title = IdiomaApp.texto("Modo Offline ativo", "Modo Offline activo", "Offline Mode active"),
+                subtitle = IdiomaApp.texto(
+                    "Entre ou crie sua conta para backup na nuvem e alertas comunitários",
+                    "Inicia sesión o regístrate para respaldo en la nube y alertas",
+                    "Sign in or register for cloud backup & community alerts",
+                ),
+                iconGlyph = "person",
+                iconTint = p.orange,
+                chevron = true,
+            ) {
+                SessaoUsuario.encerrarSessao(ctx)
+                aoSolicitarLoginOuLogout()
+            })
+            card.addView(Sections.separator(ctx, p))
+        }
+
+        card.addView(Sections.row(
+            ctx, p,
+            title = IdiomaApp.texto("Encerrar turno e pausar assistente", "Finalizar turno y pausar asistente", "End shift & pause assistant"),
+            subtitle = if (MileageTracker.running) {
+                IdiomaApp.texto("Turno GPS ativo (${"%.1f".format(MileageTracker.kmSoFar)} km) — toque para finalizar", "Turno GPS activo — toca para finalizar", "GPS shift active — tap to finish")
+            } else {
+                IdiomaApp.texto("Pausa monitoramento e oculta o card flutuante", "Pausa el monitoreo y oculta la tarjeta flotante", "Pauses monitoring and hides floating card")
+            },
+            iconGlyph = "bolt",
+            iconTint = p.gray,
+            chevron = true,
+        ) { encerrarTurnoOperacional() })
+
+        if (sessao.estado == EstadoSessao.AUTENTICADO) {
+            card.addView(Sections.separator(ctx, p))
+            card.addView(Sections.row(
+                ctx, p,
+                title = IdiomaApp.texto("Sair da conta (Logout)", "Cerrar sesión (Logout)", "Sign out"),
+                subtitle = IdiomaApp.texto("Encerra sua sessão neste aparelho", "Cierra tu sesión en este dispositivo", "Ends your session on this device"),
+                iconGlyph = "trash",
+                iconTint = p.red,
+                chevron = true,
+            ) { confirmarSaidaDaConta() })
+        }
+
+        return card
+    }
+
+    private fun encerrarTurnoOperacional() {
+        if (MileageTracker.running) {
+            ctx.startService(MileageTracker.stopIntent(ctx))
+        }
+        settings.enabled = false
+        GigFlowAccessibilityService.instance?.stopWatching()
+        Toast.makeText(
+            ctx,
+            IdiomaApp.texto(
+                "Turno encerrado e assistente pausado. Bom descanso!",
+                "Turno finalizado y asistente en pausa. ¡Buen descanso!",
+                "Shift ended and assistant paused.",
+            ),
+            Toast.LENGTH_LONG,
+        ).show()
+        refresh()
+    }
+
+    private fun confirmarSaidaDaConta() {
+        val sheet = IosSheet(ctx, p)
+        sheet.add(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx, 20f), dp(ctx, 6f), dp(ctx, 20f), dp(ctx, 12f))
+            addView(TextView(ctx).apply {
+                text = IdiomaApp.texto("Sair da conta", "Cerrar sesión", "Sign out")
+                textSize = Ios.T_HEADLINE
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(p.label)
+            })
+            addView(TextView(ctx).apply {
+                text = IdiomaApp.texto(
+                    "Escolha se deseja manter suas áreas de risco salvas offline neste aparelho ou limpar tudo ao sair.",
+                    "Elige si deseas mantener tus zonas de riesgo offline en este equipo o limpiar todo al salir.",
+                    "Choose whether to keep local risk zones offline on this device or wipe them on sign out.",
+                )
+                textSize = Ios.T_FOOTNOTE
+                setTextColor(p.label2)
+                setPadding(0, dp(ctx, 4f), 0, dp(ctx, 6f))
+            })
+        })
+
+        val botaoManter = iosButton(ctx, p, IdiomaApp.texto("Sair e manter dados locais", "Salir y mantener datos locales", "Sign out & keep local data"))
+        val botaoLimpar = iosButton(ctx, p, IdiomaApp.texto("Sair e limpar dados do aparelho", "Salir y borrar datos del equipo", "Sign out & wipe device data"), p.red)
+        sheet.add(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), 0)
+            addView(botaoManter)
+            addView(botaoLimpar)
+            (botaoLimpar.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(ctx, 8f)
+        })
+
+        fun executarSaida(limparBanco: Boolean) {
+            if (MileageTracker.running) {
+                ctx.startService(MileageTracker.stopIntent(ctx))
+            }
+            GigFlowAccessibilityService.instance?.stopWatching()
+            ClienteApiRotaSegura.sair(ctx) {
+                if (limparBanco) {
+                    bancoLocal.limparDadosUsuario()
+                }
+                SessaoUsuario.encerrarSessao(ctx, limparOnboarding = limparBanco)
+                sheet.dismiss()
+                aoSolicitarLoginOuLogout()
+            }
+        }
+
+        botaoManter.setOnClickListener { executarSaida(limparBanco = false) }
+        botaoLimpar.setOnClickListener { executarSaida(limparBanco = true) }
+        sheet.show()
+    }
+
+    private fun abrirModalComunidade(cidadePadrao: String) {
+        val sheet = IosSheet(ctx, p)
+        val col = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx, 20f), dp(ctx, 6f), dp(ctx, 20f), dp(ctx, 12f))
+            addView(TextView(ctx).apply {
+                text = IdiomaApp.texto("Base Colaborativa de Risco", "Base Colaborativa de Riesgo", "Community Risk Reports")
+                textSize = Ios.T_HEADLINE
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(p.label)
+            })
+            addView(TextView(ctx).apply {
+                text = IdiomaApp.texto(
+                    "Relate ruas ou bairros perigosos para moderação da Kias Tech ou importe locais verificados.",
+                    "Reporta calles o barrios peligrosos o importa zonas verificadas.",
+                    "Report dangerous streets/areas or import verified community alerts.",
+                )
+                textSize = Ios.T_FOOTNOTE
+                setTextColor(p.label2)
+                setPadding(0, dp(ctx, 4f), 0, dp(ctx, 10f))
+            })
+        }
+
+        val campoCidade = Sections.field(ctx, p, IdiomaApp.texto("Cidade/UF (ex.: Salvador/BA)", "Ciudad", "City/State"), cidadePadrao, numeric = false).apply {
+            background = Ios.rounded(Ios.R_BUTTON, p.fill, ctx)
+        }
+        val campoLocal = Sections.field(ctx, p, IdiomaApp.texto("Bairro, rua ou comunidade", "Barrio o calle", "Neighborhood or street"), "", numeric = false).apply {
+            background = Ios.rounded(Ios.R_BUTTON, p.fill, ctx)
+        }
+        col.addView(campoCidade)
+        col.addView(gap(8f))
+        col.addView(campoLocal)
+        col.addView(gap(10f))
+
+        val listaContainer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        col.addView(listaContainer)
+        sheet.add(col)
+
+        val botaoEnviar = iosButton(ctx, p, IdiomaApp.texto("Enviar relato à comunidade", "Enviar reporte a la comunidad", "Submit community report"), p.orange)
+        val botaoBuscar = iosButton(ctx, p, IdiomaApp.texto("Carregar alertas verificados", "Cargar alertas verificadas", "Load verified alerts"), p.tint)
+        sheet.add(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx, 16f), 0, dp(ctx, 16f), 0)
+            addView(botaoEnviar)
+            addView(botaoBuscar)
+            (botaoBuscar.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(ctx, 8f)
+        })
+
+        botaoEnviar.setOnClickListener {
+            val cidade = campoCidade.text.toString().trim()
+            val local = campoLocal.text.toString().trim()
+            if (cidade.length < 3 || local.length < 3) {
+                Toast.makeText(ctx, IdiomaApp.texto("Informe cidade e local", "Ingresa ciudad y lugar", "Enter city and location"), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            ClienteApiRotaSegura.enviarRelatoComunidade(ctx, cidade, local, NivelRisco.EVITAR_CRITICO) { res ->
+                Toast.makeText(ctx, res.mensagem, Toast.LENGTH_SHORT).show()
+                if (res.sucesso) campoLocal.setText("")
+            }
+        }
+
+        fun carregarLista() {
+            ClienteApiRotaSegura.listarRelatosComunidade(ctx, campoCidade.text.toString().trim()) { res, relatos ->
+                listaContainer.removeAllViews()
+                if (!res.sucesso) {
+                    Toast.makeText(ctx, res.mensagem, Toast.LENGTH_SHORT).show()
+                    return@listarRelatosComunidade
+                }
+                if (relatos.isEmpty()) {
+                    listaContainer.addView(TextView(ctx).apply {
+                        text = IdiomaApp.texto("Nenhum alerta verificado encontrado para esta cidade.", "Sin alertas verificadas para esta ciudad.", "No verified alerts for this city.")
+                        textSize = Ios.T_FOOTNOTE
+                        setTextColor(p.label2)
+                        setPadding(0, dp(ctx, 6f), 0, dp(ctx, 6f))
+                    })
+                    return@listarRelatosComunidade
+                }
+                relatos.take(8).forEach { relato: RelatoComunidade ->
+                    listaContainer.addView(Sections.row(
+                        ctx, p,
+                        title = "${relato.bairroOuRua} (${relato.cidadeUf})",
+                        subtitle = "${relato.totalRelatos} relato(s) · Toque para importar ao escudo",
+                        iconGlyph = "plus.circle",
+                        iconTint = p.red,
+                    ) {
+                        val inserida = bancoLocal.importarRelatoComunidade(relato)
+                        Toast.makeText(
+                            ctx,
+                            if (inserida) IdiomaApp.texto("Adicionado ao seu escudo local", "Añadido a tu escudo local", "Added to local shield")
+                            else IdiomaApp.texto("Já existe no seu escudo local", "Ya existe en tu escudo local", "Already in local shield"),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        refresh()
+                    })
+                }
+            }
+        }
+
+        botaoBuscar.setOnClickListener { carregarLista() }
+        sheet.show()
     }
 
     private fun openUrl(url: String) {

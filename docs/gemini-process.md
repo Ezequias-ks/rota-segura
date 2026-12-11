@@ -78,27 +78,33 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 - Criado workflow `.github/workflows/android-apk.yml` (JDK 17 + `sdkmanager` nativo do runner + Gradle 9.1.0) para gerar `app-debug.apk` automaticamente via GitHub Actions.
 - Implementado sistema de internacionalização (`IdiomaApp.kt`, `SettingsRepository.codigoIdioma`, `res/values-es/strings.xml`, `res/values-en/strings.xml`) com suporte a **`pt-BR` (padrão)**, **`es-ES`** e **`en-US`**, seletor de idioma em **Assistente → Preferências**, tradução de todas as 5 abas, card flutuante (`ControladorSobreposicao.kt`) e alertas por voz (`TextToSpeech`).
 
-### Etapa 4 — Backend REST & Painel (`backend/` — Laravel 13.x + PHP 8.4 + MySQL Hostinger) [Próxima]
-- Inicializar projeto Laravel 13.x com Laravel Sanctum (Bearer para mobile, sessão para painel admin).
-- Implementar migrations e models em `pt-BR`: `Usuario` (`usuarios`), `ZonaRiscoUsuarioSinc` (`zonas_risco_usuario_sinc`), `ConfiguracaoVeiculoSinc` (`configuracoes_veiculo_sinc`), `RelatoRiscoComunidade` (`relatos_risco_comunidade`).
-- Endpoints de autenticação, sincronização bidirecional offline-first, rate limiting e agendamento via Cron Job (Hostinger Premium).
+### Etapa 3.5 — Login, Fluxo Completo de Entrada/Saída e Testes Android (Concluída)
+- Implementado fluxo completo de entrada e saída no Android: `SessaoUsuario.kt`, `ClienteApiRotaSegura.kt` (`HttpURLConnection` + Sanctum), `TelaAutenticacao.kt` (Login, Criar Conta, Modo Offline-First, configuração de servidor API), `TelaBoasVindas.kt` (Onboarding guiado em 3 etapas) e `network_security_config.xml`.
+- Atualizado `BancoLocal.kt` (versão 2 com exclusão lógica `excluida`, merge bidirecional `aplicarSincronizacaoServidor`, importação comunitária e `limparDadosUsuario`).
+- Integrado em `MainActivity.kt`, `AssistScreen.kt` (Conta & Plano, Sincronizar agora, Alertas da Comunidade, Encerrar turno operacional e Logout com escolha de manter ou limpar dados) e `DashboardScreen.kt`.
+- Criados testes unitários (`NormalizadorTextoTest.kt`, `AnalisadorOfertaTest.kt`, `MotorRegrasTest.kt`) e atualizado `.github/workflows/android-apk.yml` para rodar `:app:testDebugUnitTest`.
 
-### Etapa 5 — Módulo iOS (`ios/` — Swift)
-- Estruturar projeto Swift com captura assistida via Atalhos / *Back Tap* + OCR local (*Apple Vision*).
-- Implementar normalizador, cálculo financeiro + detector de risco com a mesma regra de negócio do Android e *Geofencing* (`CoreLocation`).
+### Etapa 4 — Backend REST & Painel Admin (`backend/` — Laravel 13.x + PHP 8.4 + MySQL Hostinger) (Concluída)
+- Estruturado backend completo Laravel 13.x com Sanctum Bearer (`AutenticacaoController.php`, `SincronizacaoController.php`, `ComunidadeController.php`), rate limiting (`AppServiceProvider.php`) e comando `rotasegura:expirar-planos` agendado diariamente.
+- Criadas migrations e models em `pt-BR`: `usuarios` (`Usuario`), `zonas_risco_usuario_sinc` (`ZonaRiscoUsuarioSinc`), `configuracoes_veiculo_sinc` (`ConfiguracaoVeiculoSinc`), `relatos_risco_comunidade` (`RelatoRiscoComunidade`) + tabelas de infraestrutura Hostinger (sessão/cache/fila em MySQL).
+- Criado Painel Administrativo Web (`/admin`) com login de sessão (`GarantirAdminMiddleware`), visão geral de métricas, gestão de planos de motoristas e moderação de relatos comunitários.
+- Criados testes Feature (`AutenticacaoApiTest`, `SincronizacaoApiTest`, `ComunidadeApiTest`, `PainelAdminTest`) e workflow `.github/workflows/backend-tests.yml`, além de validação sintática (`php -l`) em todos os arquivos PHP.
 
-### Etapa 6 — Qualidade, Compilação e Conformidade Lojas
-- Configurar SDK Android / Gradle Wrapper ou pipeline de build CI para compilação e testes unitários do parser/normalizador/motor de regras.
-- Documentar justificativa oficial de `AccessibilityService` e política de privacidade LGPD para Play Store / App Store.
+### Etapa 5 — Módulo iOS (`ios/` — Swift / SwiftUI) (Concluída)
+- Estruturado pacote `RotaSeguraCore` (`Package.swift`) com `IdiomaApp.swift`, `ModelosRota.swift`, `NormalizadorTexto.swift`, `AnalisadorOferta.swift`, `MotorRegras.swift` e testes `XCTest` (`RotaSeguraCoreTests.swift`) + workflow `.github/workflows/ios-swift-tests.yml`.
+- Implementado app SwiftUI (`ios/Sources/RotaSeguraApp/` + `project.yml`) com `BancoLocalSQLite.swift` (SQLite3 nativo), `SessaoUsuario.swift`, `ClienteApiRotaSegura.swift`, `LeitorTelaVision.swift` (OCR on-device), `AtalhoAnaliseIntent.swift` (Back Tap / Atalhos), `GerenciadorCercasRisco.swift` (Geofencing), `NotificadorRisco.swift` e telas completas de Login, Onboarding, Painel, Zonas de Risco e Conta/Saída.
+
+### Etapa 6 — Qualidade, Compilação e Conformidade Lojas (Concluída)
+- Documentada política LGPD, justificativa oficial de `AccessibilityService` para Play Store e notas de revisão da App Store em `docs/conformidade-lojas-lgpd.md`.
+- Criado guia prático passo a passo das tarefas manuais do responsável em `docs/minhas-tarefas-passo-a-passo.md`.
 
 ---
 
-## 6. Pendências e Decisões Aguardando Aprovação
+## 6. Pendências e Ações Manuais do Responsável
 
 | Item | Status | Observação |
 | :--- | :--- | :--- |
-| `packageName` oficial do app **GO** | Pendente | Necessário para incluir em `accessibility_service_config.xml`, `strings.xml` e `AndroidManifest.xml` |
-| Validação do build APK no GitHub Actions | Concluído | Workflow `Build Android MVP (APK)` compilando `app-debug.apk` com sucesso |
-| Testes do MVP em dispositivo Android | Em andamento | APK baixado e em validação funcional pelo responsável |
-| Próxima frente (Etapa 4 Backend vs. Etapa 5 iOS) | Aguardando decisão | Será enviado o diff completo antes de qualquer aplicação |
-| PHP local (`8.2.33` vs. `8.4`) | Atenção | Para rodar Laravel 13 localmente será necessário PHP 8.4 |
+| `packageName` oficial do app **GO** | Pendente (ação do usuário) | Passo a passo detalhado na Tarefa 3 de `docs/minhas-tarefas-passo-a-passo.md` |
+| Deploy do `backend/` na Hostinger (PHP 8.4 + MySQL + Cron) | Pronto para executar | Passo a passo na Tarefa 1 de `docs/minhas-tarefas-passo-a-passo.md` |
+| Validação CI (Android / Backend / iOS) após push | Pronto para disparar | Workflows configurados em `.github/workflows/` |
+| Build release Play Store (`.aab`) e App Store (`.ipa` via Xcode) | Pronto para executar | Tarefas 4 e 5 de `docs/minhas-tarefas-passo-a-passo.md` |

@@ -10,7 +10,9 @@ import android.widget.TextView
 import app.gigflow.driver.*
 import app.gigflow.driver.ui.Ios.Palette
 import app.gigflow.driver.ui.Ios.dp
+import br.com.kiastech.rotasegura.nucleo.EstadoSessao
 import br.com.kiastech.rotasegura.nucleo.IdiomaApp
+import br.com.kiastech.rotasegura.nucleo.SessaoUsuario
 import java.util.*
 
 /**
@@ -136,18 +138,29 @@ class DashboardScreen(
         return card
     }
 
-    private fun greeting(): View = TextView(ctx).apply {
+    private fun greeting(): View {
+        val sessao = SessaoUsuario.obter(ctx)
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        text = when {
+        val saudacao = when {
             h < 5 -> IdiomaApp.texto("Boa madrugada", "Buenas madrugadas", "Working late")
             h < 12 -> IdiomaApp.texto("Bom dia", "Buenos días", "Good morning")
             h < 17 -> IdiomaApp.texto("Boa tarde", "Buenas tardes", "Good afternoon")
             h < 22 -> IdiomaApp.texto("Boa noite", "Buenas noches", "Good evening")
             else -> IdiomaApp.texto("Boa madrugada", "Buenas noches", "Working late")
         }
-        textSize = Ios.T_SUBHEAD
-        setTextColor(p.label2)
-        setPadding(dp(ctx, 17f), 0, dp(ctx, 16f), dp(ctx, 2f))
+        val complemento = if (sessao.estado == EstadoSessao.AUTENTICADO && sessao.nome.isNotBlank()) {
+            val primeiroNome = sessao.nome.substringBefore(" ")
+            val badgePlano = if (sessao.planoProAtivo) "PRO" else sessao.statusPlano
+            "$saudacao, $primeiroNome · $badgePlano"
+        } else {
+            "$saudacao · ${IdiomaApp.texto("Modo Offline", "Modo Offline", "Offline Mode")}"
+        }
+        return TextView(ctx).apply {
+            text = complemento
+            textSize = Ios.T_SUBHEAD
+            setTextColor(p.label2)
+            setPadding(dp(ctx, 17f), 0, dp(ctx, 16f), dp(ctx, 2f))
+        }
     }
 
     private fun gap(h: Float) = View(ctx).apply {

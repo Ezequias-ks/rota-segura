@@ -60,6 +60,17 @@ data class ZonaRisco(
     val ativo: Boolean,
     val atualizadoEm: Long,
     val sincronizado: Boolean,
+    val excluida: Boolean = false,
+)
+
+data class RelatoComunidade(
+    val id: Long,
+    val cidadeUf: String,
+    val bairroOuRua: String,
+    val textoNormalizado: String,
+    val nivelRisco: NivelRisco,
+    val totalRelatos: Int,
+    val statusVerificacao: String,
 )
 
 data class ConfiguracaoCombustivelVeiculo(

@@ -6,21 +6,20 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import app.gigflow.driver.ui.*
+import br.com.kiastech.rotasegura.nucleo.BancoLocal
+import br.com.kiastech.rotasegura.nucleo.ClienteApiRotaSegura
+import br.com.kiastech.rotasegura.nucleo.EstadoSessao
 import br.com.kiastech.rotasegura.nucleo.IdiomaApp
+import br.com.kiastech.rotasegura.nucleo.SessaoUsuario
 
 /**
- * GigFlow Driver — iOS-styled companion.
- *
- * Five tabs hosted in a single activity (no fragments, no deps):
- *   Dashboard · Offers · Track · Plan · Assistant
- *
- * The accessibility service runs independently of this UI — see
- * GigFlowAccessibilityService.
+ * Rota Segura — Activity principal com fluxo completo de entrada (Login / Offline / Boas-vindas),
+ * cinco abas operacionais e saída segura (Encerrar Turno / Logout).
  */
 class MainActivity : Activity() {
 
@@ -31,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var settings: SettingsRepository
     private lateinit var db: LocalDb
     private lateinit var p: Ios.Palette
+    private lateinit var root: FrameLayout
 
     private lateinit var dashboard: DashboardScreen
     private lateinit var offers: OffersScreen
@@ -41,6 +41,8 @@ class MainActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var tabBar: TabBar
     private var current = 0
+    private var autenticacao: TelaAutenticacao? = null
+    private var abaSalva = 0
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(IdiomaApp.aplicarNoContexto(newBase))
@@ -52,12 +54,81 @@ class MainActivity : Activity() {
         settings = SettingsRepository(this)
         db = LocalDb(this)
         p = Ios.palette(this)
+        abaSalva = savedInstanceState?.getInt("aba_atual", 0) ?: 0
 
+        root = FrameLayout(this).apply {
+            setBackgroundColor(p.groupedBg)
+        }
+        setContentView(root)
+
+        // Edge-to-edge: mantém barra de status e oculta barra de navegação com deslize transitório.
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { ctl ->
+                ctl.hide(WindowInsets.Type.navigationBars())
+                ctl.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+            root.setOnApplyWindowInsetsListener { _, insets ->
+                val sys = insets.getInsets(WindowInsets.Type.systemBars())
+                if (::content.isInitialized && ::tabBar.isInitialized) {
+                    content.setPadding(0, sys.top, 0, 0)
+                    tabBar.setPadding(0, 0, 0, sys.bottom)
+                }
+                autenticacao?.root?.setPadding(0, sys.top, 0, sys.bottom)
+                insets
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility =
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        }
+
+        if (SessaoUsuario.podeEntrarNoApp(this)) {
+            exibirAreaPrincipal(abaSalva)
+        } else {
+            exibirTelaAutenticacao()
+        }
+    }
+
+    private fun exibirTelaAutenticacao() {
+        root.removeAllViews()
+        val tela = TelaAutenticacao(this, p) { autenticado ->
+            autenticacao = null
+            exibirAreaPrincipal(0)
+            if (autenticado) {
+                sincronizarSilenciosamente()
+            }
+        }
+        autenticacao = tela
+        root.addView(
+            tela.root,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        root.requestApplyInsets()
+    }
+
+    private fun exibirAreaPrincipal(abaInicial: Int) {
+        root.removeAllViews()
         dashboard = DashboardScreen(this, p, db, settings)
         offers = OffersScreen(this, p, settings)
         track = TrackScreen(this, p, db, settings)
         plan = PlanScreen(this, p, db, settings)
-        assist = AssistScreen(this, p, settings, db)
+        assist = AssistScreen(
+            ctx = this,
+            p = p,
+            settings = settings,
+            db = db,
+            aoSolicitarLoginOuLogout = { exibirTelaAutenticacao() },
+        )
 
         content = FrameLayout(this)
         tabBar = TabBar(this, p)
@@ -70,43 +141,32 @@ class MainActivity : Activity() {
         ))
         tabBar.onSelect = { show(it) }
 
-        val root = FrameLayout(this).apply {
-            addView(content, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            addView(tabBar, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            setBackgroundColor(p.groupedBg)
-        }
-        setContentView(root)
+        root.addView(
+            content,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        root.addView(
+            tabBar,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        root.requestApplyInsets()
+        tabBar.select(abaInicial.coerceIn(0, 4))
 
-        // Edge-to-edge: content flows under the status bar; the nav bar hides
-        // and only reappears on a bottom swipe (transient, never resizes us).
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let { ctl ->
-                ctl.hide(WindowInsets.Type.navigationBars())
-                ctl.systemBarsBehavior =
-                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-            root.setOnApplyWindowInsetsListener { _, insets ->
-                val sys = insets.getInsets(WindowInsets.Type.systemBars())
-                content.setPadding(0, sys.top, 0, 0)
-                tabBar.setPadding(0, 0, 0, sys.bottom)
-                insets
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility =
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        if (SessaoUsuario.obter(this).estado == EstadoSessao.AUTENTICADO) {
+            sincronizarSilenciosamente()
         }
+        TelaBoasVindas.exibirSeNecessario(this, p) {
+            if (::tabBar.isInitialized) tabBar.select(4)
+        }
+    }
 
-        val abaInicial = savedInstanceState?.getInt("aba_atual", 0) ?: 0
-        tabBar.select(abaInicial)
+    private fun sincronizarSilenciosamente() {
+        val bancoLocal = BancoLocal(this)
+        ClienteApiRotaSegura.sincronizar(this, bancoLocal) { res ->
+            if (res.sucesso && ::tabBar.isInitialized) {
+                refresh(current)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -145,7 +205,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::tabBar.isInitialized) refresh(current)
+        if (SessaoUsuario.podeEntrarNoApp(this) && ::tabBar.isInitialized) {
+            refresh(current)
+        }
     }
 
     /** Location permission result — granted means the user tapped Start shift. */

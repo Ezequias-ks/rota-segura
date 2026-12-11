@@ -1,0 +1,23 @@
+name: iOS Swift Core Tests
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-swift-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  swift-tests:
+    name: Swift Package RotaSeguraCore Tests
+    runs-on: macos-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Executar testes unitários Swift
+        working-directory: ios
+        run: swift test

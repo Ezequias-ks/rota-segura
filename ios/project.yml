@@ -1,0 +1,26 @@
+name: RotaSegura
+options:
+  bundleIdPrefix: br.com.kiastech
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    PRODUCT_BUNDLE_IDENTIFIER: br.com.kiastech.rotasegura
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  RotaSegura:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/RotaSeguraCore
+      - path: Sources/RotaSeguraApp
+    info:
+      path: RotaSeguraApp/Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: RotaSeguraApp/Info.plist
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - sdk: libsqlite3.tbd

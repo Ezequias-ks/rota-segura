@@ -16,12 +16,12 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 ## 2. Ambiente Verificado na Workspace
 
 - **Repositório Git:** branch `main` (`origin`: `https://github.com/Ezequias-ks/rota-segura.git`)
-- **Ferramentas detectadas localmente:**
-  - `PHP 8.2.33` *(atenção: docs especificam Laravel 13.x + PHP 8.4)*
-  - `Composer 2.8.10`
-  - `OpenJDK 22`
-  - `Node.js v20.19.5`
-  - `Gradle` / `ANDROID_HOME` / `ANDROID_SDK_ROOT`: não configurados neste terminal *(sem compilação Android local até configuração do SDK)*.
+- **Ferramentas detectadas localmente (verificado em 10/12/2026):**
+  - `PHP 8.4.20` *(compatível com Laravel 13.x; extensões ativas incluem `pdo_mysql`, `mysqli`, `curl`, `openssl`, `mbstring`, `zip`, `xml`, `sodium`, `pcntl`; sem `pdo_sqlite`)*
+  - `Composer`: **não instalado** neste ambiente *(necessário instalar ou baixar `composer.phar` com acesso de rede para inicializar `backend/`)*
+  - `MySQL` / `Docker`: cliente `/usr/bin/mysql` e `/usr/bin/docker` presentes, sem servidor MySQL rodando na porta `3306` no momento
+  - `OpenJDK 22` e `Node.js v20.19.5` *(da verificação inicial)*
+  - `Gradle` / `ANDROID_HOME` / `ANDROID_SDK_ROOT`: não configurados neste terminal *(compilação Android realizada via GitHub Actions)*.
 
 ---
 
@@ -48,6 +48,16 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 - Implementado suporte multi-idioma (`IdiomaApp.kt`, `pt-BR` padrão, `es-ES` e `en-US`) com seletor em **Assistente → Preferências → Idioma**.
 - Configurado workflow `.github/workflows/android-apk.yml` usando `sdkmanager` nativo do runner + Gradle `9.1.0` + JDK 17.
 - **Status atual:** APK (`app-debug.apk`) compilado com sucesso no GitHub Actions, baixado e em **testes práticos em dispositivo Android** pelo responsável.
+
+### Pesquisa de Fontes Públicas de Risco e Planejamento da Etapa 4 (Concluída em 10/12/2026)
+- **Levantamento de fontes públicas de áreas de risco em tempo real no Brasil:**
+  - **Instituto Fogo Cruzado (`api.fogocruzado.org.br`, API v2 REST/JSON):** principal fonte em tempo real de disparos/tiroteios, presença policial e vítimas (com `latitude`, `longitude`, `address`, `neighborhood`, `city`, `state` e header `X-Last-Update`), cobrindo regiões metropolitanas do **RJ, Recife, Salvador e Belém**. Acesso gratuito, porém exige autorização prévia e alinhamento de termos para uso comercial.
+  - **OTT (Onde Tem Tiroteio):** opera via app/redes sociais, **não possui API pública aberta**.
+  - **SSP-SP / ISP-RJ (CKAN) / SINESP / Base dos Dados:** dados oficiais consolidados apenas em lotes **mensais** (úteis futuramente como camada estatística recorrente, não para tempo real).
+  - **CEMADEN / Defesas Civis (ex.: RS GraphQL, Alerta Rio, CGE-SP):** cobertura fragmentada focada em alagamentos/desastres (possível complemento futuro).
+- **Inspeção de alinhamento no núcleo Android:** revisados `ModelosRota.kt`, `BancoLocal.kt`, `MotorRegras.kt` e `NormalizadorTexto.kt` para garantir que a normalização e os campos do backend espelhem exatamente o SQLite local (`< 10 ms` offline-first).
+- **Diretriz definida pelo responsável:** iniciar o backend Laravel considerando na Fase 1 apenas a **API do Fogo Cruzado** somada à **funcionalidade colaborativa do usuário alertar áreas de risco**.
+- **Plano técnico da Etapa 4 elaborado e documentado** *(sem alterações de código no `backend/` até liberação do Composer/ambiente e confirmação dos parâmetros de negócio)*.
 
 ---
 
@@ -78,10 +88,37 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 - Criado workflow `.github/workflows/android-apk.yml` (JDK 17 + `sdkmanager` nativo do runner + Gradle 9.1.0) para gerar `app-debug.apk` automaticamente via GitHub Actions.
 - Implementado sistema de internacionalização (`IdiomaApp.kt`, `SettingsRepository.codigoIdioma`, `res/values-es/strings.xml`, `res/values-en/strings.xml`) com suporte a **`pt-BR` (padrão)**, **`es-ES`** e **`en-US`**, seletor de idioma em **Assistente → Preferências**, tradução de todas as 5 abas, card flutuante (`ControladorSobreposicao.kt`) e alertas por voz (`TextToSpeech`).
 
-### Etapa 4 — Backend REST & Painel (`backend/` — Laravel 13.x + PHP 8.4 + MySQL Hostinger) [Próxima]
-- Inicializar projeto Laravel 13.x com Laravel Sanctum (Bearer para mobile, sessão para painel admin).
-- Implementar migrations e models em `pt-BR`: `Usuario` (`usuarios`), `ZonaRiscoUsuarioSinc` (`zonas_risco_usuario_sinc`), `ConfiguracaoVeiculoSinc` (`configuracoes_veiculo_sinc`), `RelatoRiscoComunidade` (`relatos_risco_comunidade`).
-- Endpoints de autenticação, sincronização bidirecional offline-first, rate limiting e agendamento via Cron Job (Hostinger Premium).
+### Etapa 4 — Backend REST, Fogo Cruzado & Rede Colaborativa (`backend/` — Laravel 13.x + PHP 8.4 + MySQL Hostinger) [Planejada — Próxima]
+
+#### Diretrizes Arquiteturais e Sugestões de Produto
+1. **Agregação no Backend (Offline-First no Mobile):** o aplicativo nunca deve consultar a API do Fogo Cruzado diretamente no momento da corrida. O backend sincroniza periodicamente os dados e disponibiliza um feed leve e já normalizado por `cidade_uf` para cache no SQLite local (preservando resposta `< 10 ms` e operação offline).
+2. **Transparência e Conformidade Jurídica / Lojas:** evitar rotular bairros genericamente como "perigosos". O alerta deve sempre carregar **fonte + motivo objetivo + horário** (ex.: *"Fogo Cruzado há 15 min: registro de disparos em [Bairro]"* ou *"3 motoristas reportaram risco recente"*), diferenciando severidade (Crítico vs. Atenção).
+3. **Anti-fraude na Rede Colaborativa:** impedir que um único usuário crie alertas falsos ou inflacione contagens por meio de quórum de usuários distintos, rate limiting por conta e botão de contestação comunitária, além de expiração automática (`TTL`).
+
+#### Escopo Técnico Planejado (`Etapa 4A` — Backend)
+- **Setup:** Laravel 13.x + Laravel Sanctum (Bearer para mobile, sessão para painel admin), sem dependência obrigatória de Redis/Supervisor (compatível com Cron Job da Hostinger Premium).
+- **Migrations e Models (`pt-BR`):**
+  - `usuarios`, `zonas_risco_usuario_sinc`, `configuracoes_veiculo_sinc` (conforme spec em `docs/planejamento-rota-segura.md`).
+  - `ocorrencias_fogo_cruzado`: cache estruturado da API v2 (`id_externo_fogo_cruzado`, `estado_uf`, `cidade_nome`, `cidade_uf`, `bairro_nome`, `endereco_completo`, `texto_normalizado_bairro`, `texto_normalizado_endereco`, `latitude`, `longitude`, `acao_policial`, `tem_vitima`, `ocorrido_em`, `expira_em`, `dados_brutos_json`).
+  - `relatos_risco_comunidade`: evolução da tabela prevista com `tipo_correspondencia`, `nivel_risco_sugerido`, `motivo_categoria` (`TIROTEIO`, `ASSALTO`, `BLOQUEIO`, `AREA_CRITICA`, `OUTRO`), `total_relatos`, `total_contestacoes`, `status_verificacao` (`PENDENTE`, `VERIFICADO`, `REJEITADO`, `EXPIRADO`) e `expira_em`.
+  - `votos_relato_comunidade`: `relato_id`, `usuario_id`, `descricao_curta`, `latitude`, `longitude`, `tipo_voto` (`CONFIRMACAO`, `CONTESTACAO`), com índice único `(relato_id, usuario_id)`.
+- **Serviços e Scheduler (`app/Servicos/`):**
+  - `NormalizadorTextoServico`: espelho da lógica de `NormalizadorTexto.kt` (Unicode NFD, remoção de diacríticos, minúsculas, colapso de espaços).
+  - `ClienteFogoCruzadoServico`: login JWT em `POST https://api-service.fogocruzado.org.br/api/v2/auth/login` (credenciais no `.env`), cache de token e polling incremental de `/states`, `/cities` e `/occurrences` usando `X-Last-Update`.
+  - Comando `php artisan rota-segura:sincronizar-fogo-cruzado` agendado em `routes/console.php` (a cada 5–10 min) + expiração automática de alertas vencidos.
+- **API REST (`/api/v1/...`):**
+  - `POST /autenticacao/registrar`, `POST /autenticacao/entrar`, `POST /autenticacao/sair`, `GET /autenticacao/eu`.
+  - `GET|PUT /sincronizacao/veiculo` e `GET|POST /sincronizacao/zonas-risco` (upsert por `uuid_zona_local`).
+  - `GET /riscos/feed?cidade_uf=...&atualizado_apos=...`: entrega unificada de ocorrências ativas do Fogo Cruzado e relatos comunitários verificados.
+  - `POST /riscos/relatos`, `POST /riscos/relatos/{id}/confirmar`, `POST /riscos/relatos/{id}/contestar`.
+- **Painel Administrativo Web (Blade):** moderação de relatos (`PENDENTE`/`VERIFICADO`/`REJEITADO`), acompanhamento/disparo manual da sincronização Fogo Cruzado e gestão de contas/planos.
+
+#### Escopo Técnico Planejado (`Etapa 4B` — Integração Android após Backend)
+- Criar tabela `zonas_risco_publicas` no `BancoLocal.kt` (com `fonte`, `motivo`, `ocorrido_em`, `expira_em` e opção de silenciamento local pelo motorista).
+- Adicionar sincronização em background de `/api/v1/riscos/feed`, exibição da origem/horário no `ControladorSobreposicao.kt` e fluxo no app para o motorista reportar áreas de risco.
+
+#### Expansão Futura de Fontes (Pós-Lançamento / Camada 2)
+- Importação mensal de manchas criminais históricas por bairro/horário de portais estaduais (ex.: SSP-SP e ISP-RJ via CKAN) e alertas climáticos/alagamentos de Defesas Civis locais.
 
 ### Etapa 5 — Módulo iOS (`ios/` — Swift)
 - Estruturar projeto Swift com captura assistida via Atalhos / *Back Tap* + OCR local (*Apple Vision*).
@@ -93,12 +130,16 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 
 ---
 
-## 6. Pendências e Decisões Aguardando Aprovação
+## 6. Pendências, Decisões e Próximos Passos
 
-| Item | Status | Observação |
+| Item | Status | Observação / Próxima Ação |
 | :--- | :--- | :--- |
 | `packageName` oficial do app **GO** | Pendente | Necessário para incluir em `accessibility_service_config.xml`, `strings.xml` e `AndroidManifest.xml` |
 | Validação do build APK no GitHub Actions | Concluído | Workflow `Build Android MVP (APK)` compilando `app-debug.apk` com sucesso |
 | Testes do MVP em dispositivo Android | Em andamento | APK baixado e em validação funcional pelo responsável |
-| Próxima frente (Etapa 4 Backend vs. Etapa 5 iOS) | Aguardando decisão | Será enviado o diff completo antes de qualquer aplicação |
-| PHP local (`8.2.33` vs. `8.4`) | Atenção | Para rodar Laravel 13 localmente será necessário PHP 8.4 |
+| Frente escolhida: **Etapa 4 (Backend Laravel)** | Definida | Foco inicial em Fogo Cruzado API v2 + relatos colaborativos de motoristas |
+| Credenciais API **Fogo Cruzado** | Pendente (Externo) | Solicitar cadastro e autorização de uso comercial em `https://api.fogocruzado.org.br/` (`FOGO_CRUZADO_EMAIL` / `FOGO_CRUZADO_SENHA`) |
+| `Composer` e Banco de Testes local | Pendente (Ambiente) | Instalar `composer` (ou autorizar download com rede) e definir `php8.4-sqlite3` ou container `MySQL` via Docker para rodar `php artisan test` |
+| Parâmetros de quórum e TTL | Aguardando confirmação | Validar sugestão inicial: quórum de `3` motoristas distintos (ou moderação 100% manual inicial) e expiração de `6h` (Fogo Cruzado) / `24h` (comunidade) |
+| Execução da **Etapa 4A** (Backend) | Próximo passo imediato | Após liberar Composer/banco e confirmar regras, criar projeto Laravel 13 em `backend/`, migrations, integração Fogo Cruzado, endpoints `/api/v1/*`, painel Blade e testes |
+| Execução da **Etapa 4B** (Android Sync) | Sequencial à Etapa 4A | Conectar app Android ao `/api/v1/riscos/feed` e adicionar envio de relato colaborativo |

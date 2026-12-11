@@ -100,6 +100,8 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 - Criado Painel Administrativo Web (`/admin`) com login de sessão (`GarantirAdminMiddleware`), visão geral de métricas, gestão de planos de motoristas e moderação de relatos comunitários.
 - Criados testes Feature (`AutenticacaoApiTest`, `SincronizacaoApiTest`, `ComunidadeApiTest`, `PainelAdminTest`) e workflow `.github/workflows/backend-tests.yml`, além de validação sintática (`php -l`) em todos os arquivos PHP.
 
+### Etapa 4.5 (Evolução Planejada — Próxima) — Fogo Cruzado API v2, Anti-Fraude Colaborativo & Feed Unificado de Riscos
+
 ### Etapa 5 — Módulo iOS (`ios/` — Swift / SwiftUI) (Concluída)
 - Estruturado pacote `RotaSeguraCore` (`Package.swift`) com `IdiomaApp.swift`, `ModelosRota.swift`, `NormalizadorTexto.swift`, `AnalisadorOferta.swift`, `MotorRegras.swift` e testes `XCTest` (`RotaSeguraCoreTests.swift`) + workflow `.github/workflows/ios-swift-tests.yml`.
 - Implementado app SwiftUI (`ios/Sources/RotaSeguraApp/` + `project.yml`) com `BancoLocalSQLite.swift` (SQLite3 nativo), `SessaoUsuario.swift`, `ClienteApiRotaSegura.swift`, `LeitorTelaVision.swift` (OCR on-device), `AtalhoAnaliseIntent.swift` (Back Tap / Atalhos), `GerenciadorCercasRisco.swift` (Geofencing), `NotificadorRisco.swift` e telas completas de Login, Onboarding, Painel, Zonas de Risco e Conta/Saída.
@@ -107,8 +109,6 @@ Toda proposta relevante, diff planejado, alteração executada e decisão técni
 ### Etapa 6 — Qualidade, Compilação e Conformidade Lojas (Concluída)
 - Documentada política LGPD, justificativa oficial de `AccessibilityService` para Play Store e notas de revisão da App Store em `docs/conformidade-lojas-lgpd.md`.
 - Criado guia prático passo a passo das tarefas manuais do responsável em `docs/minhas-tarefas-passo-a-passo.md`.
-
-### Etapa 4.5 (Evolução Planejada — Próxima) — Fogo Cruzado API v2, Anti-Fraude Colaborativo & Feed Unificado de Riscos
 
 #### Diretrizes Arquiteturais e Sugestões de Produto
 1. **Agregação no Backend (Offline-First no Mobile):** o aplicativo nunca deve consultar a API do Fogo Cruzado diretamente no momento da corrida. O backend sincroniza periodicamente os dados e disponibiliza um feed leve e já normalizado por `cidade_uf` para cache no SQLite local (preservando resposta `< 10 ms` e operação offline).
